@@ -178,56 +178,8 @@
 
       <div class="room-carousel css-only" aria-label="Carousel de habitaciones">
 
-        <div class="room-slides">
-
-          <div class="room-slide slide1">
-            <div class="room-card">
-              <img src="img/suite.jpg" alt="Suite Junior">
-              <div class="room-content">
-                <h3>Suite Junior</h3>
-                <p>Living-comedor propio y vista a la piscina y playa.</p>
-                <div class="price">USD 120 / noche</div>
-                <div class="room-features">
-                  <span class="room-feat"><i class="fa-solid fa-tv"></i> TV cable</span>
-                  <span class="room-feat"><i class="fa-solid fa-users"></i> 3 huéspedes</span>
-                  <span class="room-feat"><i class="fa-solid fa-bed"></i> Simple o doble</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="room-slide slide2">
-            <div class="room-card">
-              <img src="img/business.jpg" alt="Business">
-              <div class="room-content">
-                <h3>Business</h3>
-                <p>Espacio ideal para viajes corporativos.</p>
-                <div class="price">USD 90 / noche</div>
-                <div class="room-features">
-                  <span class="room-feat"><i class="fa-solid fa-briefcase"></i> Escritorio</span>
-                  <span class="room-feat"><i class="fa-solid fa-tv"></i> TV cable</span>
-                  <span class="room-feat"><i class="fa-solid fa-users"></i> 3 huéspedes</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="room-slide slide3">
-            <div class="room-card">
-              <img src="img/simple.jpg" alt="Simple">
-              <div class="room-content">
-                <h3>Simple</h3>
-                <p>Confort y funcionalidad para una estadía cómoda.</p>
-                <div class="price">USD 75 / noche</div>
-                <div class="room-features">
-                  <span class="room-feat"><i class="fa-solid fa-bath"></i> Baño privado</span>
-                  <span class="room-feat"><i class="fa-solid fa-tv"></i> TV cable</span>
-                  <span class="room-feat"><i class="fa-solid fa-users"></i> 3 huéspedes</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
+<div class="room-slides" id="rooms-container">
+          <!-- Se genera dinámicamente desde catalogo.js -->
         </div>
       </div>
     </section>
@@ -299,62 +251,8 @@
         <div class="line"></div>
       </div>
 
-      <div class="services-grid">
-
-        <div class="service-item">
-          <span class="service-badge included">Incluido</span>
-          <div class="service-icon"><i class="fa-solid fa-wifi"></i></div>
-          <div class="service-body">
-            <h3>WiFi Gratuito</h3>
-            <p>Incluido sin costo en todo el hotel.</p>
-          </div>
-        </div>
-
-        <div class="service-item">
-          <span class="service-badge included">Incluido</span>
-          <div class="service-icon"><i class="fa-solid fa-dumbbell"></i></div>
-          <div class="service-body">
-            <h3>Gimnasio</h3>
-            <p>Acceso libre, incluido sin costo.</p>
-          </div>
-        </div>
-
-        <div class="service-item">
-          <span class="service-badge paid">+USD 40</span>
-          <div class="service-icon"><i class="fa-solid fa-mug-hot"></i></div>
-          <div class="service-body">
-            <h3>Desayuno</h3>
-            <p>Por persona / día.</p>
-          </div>
-        </div>
-
-        <div class="service-item">
-          <span class="service-badge paid">+USD 35</span>
-          <div class="service-icon"><i class="fa-solid fa-car"></i></div>
-          <div class="service-body">
-            <h3>Estacionamiento</h3>
-            <p>Por día. Cierra a las 00:00.</p>
-          </div>
-        </div>
-
-        <div class="service-item">
-          <span class="service-badge paid">+USD 45</span>
-          <div class="service-icon"><i class="fa-solid fa-plane"></i></div>
-          <div class="service-body">
-            <h3>Traslado Aeropuerto</h3>
-            <p>Por tramo. Tarifa dinámica.</p>
-          </div>
-        </div>
-
-        <div class="service-item">
-          <span class="service-badge paid">+USD 20</span>
-          <div class="service-icon"><i class="fa-solid fa-clock"></i></div>
-          <div class="service-body">
-            <h3>Early / Late</h3>
-            <p>Cada servicio (early check-in o late check-out).</p>
-          </div>
-        </div>
-
+<div class="services-grid" id="services-container">
+        <!-- Se genera dinámicamente desde catalogo.js -->
       </div>
     </section>
 
@@ -643,6 +541,7 @@
 
 <script src="src/core/usuarios.js"></script>
 <script src="src/core/reservas.js"></script>
+<script src="src/core/catalogo.js"></script>
 <script src="src/app.js"></script>
 </body>
 

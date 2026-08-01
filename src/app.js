@@ -1,5 +1,8 @@
 document.addEventListener('DOMContentLoaded', function () {
 
+  renderHabitaciones();
+  renderServicios();
+
   const formRegister = document.getElementById('form-register');
   const formLogin = document.getElementById('form-login');
 
@@ -19,6 +22,61 @@ document.addEventListener('DOMContentLoaded', function () {
   restaurarSesion();
 
 });
+
+// ===========================
+// CATÁLOGO (T02)
+// ===========================
+
+function renderHabitaciones() {
+  const contenedor = document.getElementById('rooms-container');
+  if (!contenedor) return;
+
+  contenedor.innerHTML = HABITACIONES.map(function (habitacion) {
+    const features = habitacion.caracteristicas.map(function (f) {
+      return '<span class="room-feat"><i class="fa-solid ' + f.icon + '"></i> ' + f.label + '</span>';
+    }).join('');
+
+    return (
+      '<div class="room-slide">' +
+        '<div class="room-card">' +
+          '<img src="' + habitacion.imagen + '" alt="' + habitacion.nombre + '">' +
+          '<div class="room-content">' +
+            '<h3>' + habitacion.nombre + '</h3>' +
+            '<p>' + habitacion.descripcion + '</p>' +
+            '<div class="price">USD ' + habitacion.precio + ' / noche</div>' +
+            '<div class="room-features">' + features + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join('');
+}
+
+function renderServicios() {
+  const contenedor = document.getElementById('services-container');
+  if (!contenedor) return;
+
+  contenedor.innerHTML = SERVICIOS.map(function (servicio) {
+    const badge = servicio.costo === 0
+      ? '<span class="service-badge included">Incluido</span>'
+      : '<span class="service-badge paid">+USD ' + servicio.costo + '</span>';
+
+    return (
+      '<div class="service-item">' +
+        badge +
+        '<div class="service-icon"><i class="fa-solid ' + servicio.icon + '"></i></div>' +
+        '<div class="service-body">' +
+          '<h3>' + servicio.nombre + '</h3>' +
+          '<p>' + servicio.descripcion + '</p>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join('');
+}
+
+// ===========================
+// LOGIN / REGISTRO
+// ===========================
 
 function obtenerUsuarios() {
   const datos = localStorage.getItem('usuarios');
