@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Hotel Las Gaviotas · Tu descanso frente al mar</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+</head>
+
+<body>
+
+<div id="sitio-publico">
+
+<input type="checkbox" id="modal-toggle" class="modal-toggle">
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <div class="container navbar">
+      <div class="logo">
+        <span class="logo-word">Hotel</span>
+        <span class="logo-name">Las Gaviotas</span>
+      </div>
+
+      <input type="checkbox" id="nav-toggle" class="nav-toggle">
+
+      <label for="nav-toggle" class="nav-toggle-label" aria-label="Abrir menú">
+        <span></span>
+        <span></span>
+        <span></span>
+      </label>
+
+      <div class="nav-menu">
+
+        <nav class="nav-links">
+          <a href="#habitaciones">Habitaciones</a>
+          <a href="#espacios">Espacios</a>
+          <a href="#servicios">Servicios</a>
+          <a href="#opiniones">Opiniones</a>
+          <a href="#contacto">Contacto</a>
+        </nav>
+
+        <div class="nav-actions">
+
+          <!-- Se muestra cuando NO hay nadie logueado -->
+          <label for="modal-toggle" class="btn-login" id="btn-login-nav">
+            Ingresar
+          </label>
+
+          <!-- Se muestra cuando hay un cliente logueado -->
+          <div id="usuario-nav" class="usuario-nav" style="display: none;">
+            <span id="nombre-usuario"></span>
+            <button type="button" id="btn-logout-cliente" class="btn-logout">
+              Cerrar sesión
+            </button>
+          </div>
+
+          <a href="#reserva" class="btn-reserva">Reservar</a>
+
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== MODAL ===== -->
+  <div class="modal-overlay">
+    <label for="modal-toggle" class="modal-close-bg" aria-label="Cerrar"></label>
+
+    <div class="modal-box">
+      <label for="modal-toggle" class="modal-close" aria-label="Cerrar">&times;</label>
+
+      <input type="radio" name="modal-tabs" id="tab-login" class="tab-toggle" checked>
+      <input type="radio" name="modal-tabs" id="tab-register" class="tab-toggle">
+
+      <div class="modal-tabs">
+        <label for="tab-login" class="tab-label">Iniciar sesión</label>
+        <label for="tab-register" class="tab-label">Registrarme</label>
+      </div>
+
+      <form class="login-form" id="form-login" novalidate>
+        <input type="email" id="login-email" name="login-email" placeholder="Correo electrónico">
+        <input type="password" id="login-password" name="login-password" placeholder="Contraseña">
+        <p class="form-message" id="login-message"></p>
+        <button type="submit">Ingresar</button>
+      </form>
+
+      <form class="register-form" id="form-register" novalidate>
+        <input type="text" id="register-nombre" name="register-nombre" placeholder="Nombre y apellido">
+        <input type="email" id="register-email" name="register-email" placeholder="Correo electrónico">
+        <input type="number" id="register-edad" name="register-edad" placeholder="Edad" min="0">
+        <input type="tel" id="register-telefono" name="register-telefono" placeholder="Teléfono">
+        <input type="password" id="register-password" name="register-password" placeholder="Contraseña">
+        <p class="form-message" id="register-message"></p>
+        <button type="submit">Registrarme</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== TARJETA DE MENSAJES ===== -->
+  <div class="welcome-overlay hidden" id="welcome-overlay">
+    <div class="welcome-box">
+
+      <div class="welcome-icon success" id="welcome-icon">
+        <i class="fa-solid fa-check"></i>
+      </div>
+
+      <h2 id="welcome-title">Mensaje</h2>
+
+      <p id="welcome-text"></p>
+
+      <button
+        type="button"
+        class="welcome-continue"
+        id="welcome-continue">
+        Aceptar
+      </button>
+
+    </div>
+  </div>
+
+  <!-- ===== HERO ===== -->
+  <section class="hero">
+    <img src="img/banner.jpg" alt="Hotel frente al mar">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+
+      <h1>Tu descanso <span>frente al mar</span></h1>
+      <p>
+        Hotel Las Gaviotas ofrece habitaciones cómodas, una excelente ubicación y
+        servicios para que disfrutes una estadía agradable.
+      </p>
+      <div class="hero-buttons">
+        <a href="#reserva" class="btn-primary">Reservar Ahora</a>
+        <a href="#habitaciones" class="btn-secondary">Ver Habitaciones</a>
+      </div>
+      <div class="hero-stats">
+        <div>
+          <span class="hero-stat-num">
+            <i class="fa-solid fa-calendar-check"></i>
+          </span>
+          <span class="hero-stat-label">Reservas Online</span>
+        </div>
+
+        <div>
+          <span class="hero-stat-num">
+            <i class="fa-solid fa-location-dot"></i>
+          </span>
+          <span class="hero-stat-label">Ubicación Céntrica</span>
+        </div>
+
+        <div>
+          <span class="hero-stat-num">
+            <i class="fa-solid fa-concierge-bell"></i>
+          </span>
+          <span class="hero-stat-label">Servicios Adicionales</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+
+    <!-- ===== HABITACIONES ===== -->
+    <section class="rooms-section" id="habitaciones">
+      <div class="section-header">
+        <h2>Nuestras Habitaciones</h2>
+        <p>Comodidad y diseño pensados para cada tipo de viajero.</p>
+        <div class="line"></div>
+      </div>
+
+      <div class="room-carousel css-only" aria-label="Carousel de habitaciones">
+
+        <div class="room-slides">
+
+          <div class="room-slide slide1">
+            <div class="room-card">
+              <img src="img/suite.jpg" alt="Suite Junior">
+              <div class="room-content">
+                <h3>Suite Junior</h3>
+                <p>Living-comedor propio y vista a la piscina y playa.</p>
+                <div class="price">USD 120 / noche</div>
+                <div class="room-features">
+                  <span class="room-feat"><i class="fa-solid fa-tv"></i> TV cable</span>
+                  <span class="room-feat"><i class="fa-solid fa-users"></i> 3 huéspedes</span>
+                  <span class="room-feat"><i class="fa-solid fa-bed"></i> Simple o doble</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="room-slide slide2">
+            <div class="room-card">
+              <img src="img/business.jpg" alt="Business">
+              <div class="room-content">
+                <h3>Business</h3>
+                <p>Espacio ideal para viajes corporativos.</p>
+                <div class="price">USD 90 / noche</div>
+                <div class="room-features">
+                  <span class="room-feat"><i class="fa-solid fa-briefcase"></i> Escritorio</span>
+                  <span class="room-feat"><i class="fa-solid fa-tv"></i> TV cable</span>
+                  <span class="room-feat"><i class="fa-solid fa-users"></i> 3 huéspedes</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="room-slide slide3">
+            <div class="room-card">
+              <img src="img/simple.jpg" alt="Simple">
+              <div class="room-content">
+                <h3>Simple</h3>
+                <p>Confort y funcionalidad para una estadía cómoda.</p>
+                <div class="price">USD 75 / noche</div>
+                <div class="room-features">
+                  <span class="room-feat"><i class="fa-solid fa-bath"></i> Baño privado</span>
+                  <span class="room-feat"><i class="fa-solid fa-tv"></i> TV cable</span>
+                  <span class="room-feat"><i class="fa-solid fa-users"></i> 3 huéspedes</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== GALERIA ===== -->
+    <section class="gallery-section" id="espacios">
+      <div class="section-header">
+        <h2>Nuestros Espacios</h2>
+        <p>Recorré cada rincón del hotel sin moverte de tu asiento.</p>
+        <div class="line"></div>
+      </div>
+
+      <div class="gallery-grid">
+        <div class="gallery-item">
+          <img src="https://images.pexels.com/photos/14464346/pexels-photo-14464346.jpeg?auto=compress&cs=tinysrgb&h=650&w=940" alt="Piscina del hotel">
+        </div>
+        <div class="gallery-item">
+          <img src="https://images.pexels.com/photos/10610438/pexels-photo-10610438.jpeg?auto=compress&cs=tinysrgb&h=650&w=940" alt="Terraza del hotel">
+        </div>
+        <div class="gallery-item">
+          <img src="img/desayuno.jpg" alt="Desayuno buffet">
+        </div>
+        <div class="gallery-item">
+          <img src="img/restaurant.jpg" alt="Restaurant">
+        </div>
+        <div class="gallery-item">
+          <img src="img/eventos.jpg" alt="Sala de eventos">
+        </div>
+        <div class="gallery-item">
+          <img src="https://images.pexels.com/photos/4716814/pexels-photo-4716814.jpeg?auto=compress&cs=tinysrgb&h=650&w=940" alt="Gimnasio del hotel">
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SOBRE NOSOTROS ===== -->
+    <section class="about-section">
+      <div class="about-inner">
+        <div class="about-text">
+          <div class="section-header" style="text-align:left; margin-bottom:1.5rem;">
+            <h2>Sobre Nosotros</h2>
+            <div class="line" style="margin-left:0;"></div>
+          </div>
+          <p>
+            Ubicado cerca de Plaza Independencia, Hotel Las Gaviotas
+            ofrece una experiencia moderna orientada tanto a viajeros
+            de negocios como a turistas. Contamos con instalaciones
+            de primer nivel, conectividad permanente y espacios para
+            descansar después de una jornada laboral o recreativa.
+          </p>
+        </div>
+        <div class="about-highlights">
+          <div class="highlight-item">
+            <span class="highlight-num">3</span>
+            <span class="highlight-label">Tipos de habitación</span>
+          </div>
+          <div class="highlight-item">
+            <span class="highlight-num">24h</span>
+            <span class="highlight-label">Recepción abierta</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SERVICIOS ===== -->
+    <section class="services-section" id="servicios">
+      <div class="section-header">
+        <h2>Servicios</h2>
+        <p>Todo lo que necesitás para una estadía sin preocupaciones.</p>
+        <div class="line"></div>
+      </div>
+
+      <div class="services-grid">
+
+        <div class="service-item">
+          <span class="service-badge included">Incluido</span>
+          <div class="service-icon"><i class="fa-solid fa-wifi"></i></div>
+          <div class="service-body">
+            <h3>WiFi Gratuito</h3>
+            <p>Incluido sin costo en todo el hotel.</p>
+          </div>
+        </div>
+
+        <div class="service-item">
+          <span class="service-badge included">Incluido</span>
+          <div class="service-icon"><i class="fa-solid fa-dumbbell"></i></div>
+          <div class="service-body">
+            <h3>Gimnasio</h3>
+            <p>Acceso libre, incluido sin costo.</p>
+          </div>
+        </div>
+
+        <div class="service-item">
+          <span class="service-badge paid">+USD 40</span>
+          <div class="service-icon"><i class="fa-solid fa-mug-hot"></i></div>
+          <div class="service-body">
+            <h3>Desayuno</h3>
+            <p>Por persona / día.</p>
+          </div>
+        </div>
+
+        <div class="service-item">
+          <span class="service-badge paid">+USD 35</span>
+          <div class="service-icon"><i class="fa-solid fa-car"></i></div>
+          <div class="service-body">
+            <h3>Estacionamiento</h3>
+            <p>Por día. Cierra a las 00:00.</p>
+          </div>
+        </div>
+
+        <div class="service-item">
+          <span class="service-badge paid">+USD 45</span>
+          <div class="service-icon"><i class="fa-solid fa-plane"></i></div>
+          <div class="service-body">
+            <h3>Traslado Aeropuerto</h3>
+            <p>Por tramo. Tarifa dinámica.</p>
+          </div>
+        </div>
+
+        <div class="service-item">
+          <span class="service-badge paid">+USD 20</span>
+          <div class="service-icon"><i class="fa-solid fa-clock"></i></div>
+          <div class="service-body">
+            <h3>Early / Late</h3>
+            <p>Cada servicio (early check-in o late check-out).</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===== RESERVA ===== -->
+    <section class="reserve-section" id="reserva">
+      <div class="section-header">
+        <h2>Reservá tu estadía</h2>
+        <p>Completá el formulario y te confirmamos a la brevedad.</p>
+        <div class="line"></div>
+      </div>
+
+      <div class="reserve-card">
+        <form class="reserve-form" id="form-reserva">
+
+          <div class="form-group">
+            <label for="reserva-nombre">Nombre y apellido</label>
+            <input type="text" id="reserva-nombre" name="reserva-nombre" placeholder="Juan Pérez">
+          </div>
+
+          <div class="form-group">
+            <label for="reserva-telefono">Teléfono</label>
+            <input type="tel" id="reserva-telefono" name="reserva-telefono" placeholder="+598 99 123 456">
+          </div>
+
+          <div class="form-group">
+            <label for="reserva-huespedes">Huéspedes</label>
+            <input type="number" id="reserva-huespedes" name="reserva-huespedes" placeholder="1" min="1" max="3">
+          </div>
+
+          <div class="form-group">
+            <label for="reserva-medio-pago">Medio de pago</label>
+            <input type="text" id="reserva-medio-pago" name="reserva-medio-pago" placeholder="Tarjeta de crédito">
+          </div>
+
+          <div class="form-group">
+            <label for="reserva-fecha-in">Fecha de ingreso</label>
+            <input type="date" id="reserva-fecha-in" name="reserva-fecha-in">
+          </div>
+
+          <div class="form-group">
+            <label for="reserva-fecha-out">Fecha de salida</label>
+            <input type="date" id="reserva-fecha-out" name="reserva-fecha-out">
+          </div>
+
+          <div class="form-group">
+            <label for="reserva-tipo-habitacion">Tipo de habitación</label>
+            <select id="reserva-tipo-habitacion" name="reserva-tipo-habitacion">
+              <option value="">Elegir opción</option>
+              <option value="suite-junior">Suite Junior</option>
+              <option value="business">Business</option>
+              <option value="simple">Simple</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="reserva-tipo-cama">Tipo de cama</label>
+            <select id="reserva-tipo-cama" name="reserva-tipo-cama">
+              <option value="">Elegir opción</option>
+              <option value="simple">Simple</option>
+              <option value="doble">Doble</option>
+            </select>
+          </div>
+
+          <div class="services-header full-row">Servicios adicionales</div>
+
+          <div class="checkbox-group full-row">
+
+            <label>
+              <input type="checkbox" id="chk-desayuno" name="servicios-desayuno">
+              Desayuno
+            </label>
+
+            <label>
+              <input type="checkbox" id="chk-estacionamiento" name="servicios-estacionamiento">
+              Estacionamiento
+            </label>
+
+            <label>
+              <input type="checkbox" id="chk-traslado" name="servicios-traslado">
+              Traslado Aeropuerto
+            </label>
+
+            <select id="tramo-traslado" name="tramo-traslado" class="tramo-select">
+              <option value="">Tramo</option>
+              <option value="ida">Solo ida</option>
+              <option value="vuelta">Solo vuelta</option>
+              <option value="ambos">Ida y vuelta</option>
+            </select>
+
+            <label>
+              <input type="checkbox" id="chk-early" name="servicios-early-checkin">
+              Early Check-in
+            </label>
+
+            <label>
+              <input type="checkbox" id="chk-late" name="servicios-late-checkout">
+              Late Check-out
+            </label>
+
+          </div>
+
+          <div class="form-group full-row">
+            <label for="reserva-comentarios">Comentarios adicionales</label>
+            <textarea id="reserva-comentarios" name="reserva-comentarios" rows="4" placeholder="Contanos si necesitás algo en particular..."></textarea>
+          </div>
+
+          <button type="submit" class="reserve-submit full-row">
+            Confirmar Reserva
+          </button>
+
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== CONTACTO Y UBICACION ===== -->
+    <section class="contact-section" id="contacto">
+      <div class="section-header">
+        <h2>Contacto y Ubicación</h2>
+        <p>Comunicate con nosotros o visitanos en el corazón de la ciudad.</p>
+        <div class="line"></div>
+      </div>
+
+      <div class="contact-grid">
+
+        <div class="contact-info">
+
+          <div class="contact-item">
+            <div class="contact-icon"><i class="fa-solid fa-location-dot"></i></div>
+            <div class="contact-text">
+              <h4>Dirección</h4>
+              <p>Plaza Independencia, Montevideo, Uruguay</p>
+            </div>
+          </div>
+
+          <div class="contact-item">
+            <div class="contact-icon"><i class="fa-solid fa-phone"></i></div>
+            <div class="contact-text">
+              <h4>Teléfono</h4>
+              <p>+598 2900 0000</p>
+            </div>
+          </div>
+
+          <div class="contact-item">
+            <div class="contact-icon"><i class="fa-solid fa-envelope"></i></div>
+            <div class="contact-text">
+              <h4>Email</h4>
+              <p>info@hotelgaviotas.com.uy</p>
+            </div>
+          </div>
+
+          <div class="contact-item">
+            <div class="contact-icon"><i class="fa-solid fa-clock"></i></div>
+            <div class="contact-text">
+              <h4>Horario de recepción</h4>
+              <p>Abierta las 24 horas · Check-in 15:00 · Check-out 12:00</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="map">
+          <iframe
+            src="https://maps.google.com/maps?q=plaza%20independencia%20montevideo&t=&z=15&ie=UTF8&iwloc=&output=embed"
+            loading="lazy"
+            title="Mapa de ubicación">
+          </iframe>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===== OPINIONES ===== -->
+    <section class="reviews-section" id="opiniones">
+      <div class="section-header">
+        <h2>Opiniones de huéspedes</h2>
+        <p>Lo que dicen quienes ya nos visitaron.</p>
+        <div class="line"></div>
+      </div>
+
+      <div class="review-grid">
+
+        <div class="review-card">
+          <div class="stars">★★★★★</div>
+          <h4>Ana López</h4>
+          <p>Excelente atención y muy buena ubicación. Volvería sin dudarlo.</p>
+          <div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificada</div>
+        </div>
+
+        <div class="review-card">
+          <div class="stars">★★★★★</div>
+          <h4>Martín Pereira</h4>
+          <p>Ideal para viajes de trabajo. WiFi impecable y escritorio cómodo.</p>
+          <div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>
+        </div>
+
+        <div class="review-card">
+          <div class="stars">★★★★☆</div>
+          <h4>Lucía Fernández</h4>
+          <p>Muy cómoda la habitación Business, todo limpio y bien atendido.</p>
+          <div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificada</div>
+        </div>
+
+        <div class="review-card">
+          <div class="stars">★★★★★</div>
+          <h4>Carlos Sosa</h4>
+          <p>El desayuno buffet es excelente y el traslado al aeropuerto salió puntual. Todo impecable.</p>
+          <div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>
+        </div>
+
+      </div>
+    </section>
+
+  </div><!-- cierra .container -->
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+
+        <div class="footer-brand">
+          <div class="logo">
+            <span class="logo-word">Hotel</span>
+            <span class="logo-name">Las Gaviotas</span>
+          </div>
+          <p class="footer-tagline">Tu descanso frente al mar.</p>
+          <div class="footer-social">
+            <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+            <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+            <a href="#" aria-label="Twitter"><i class="fa-brands fa-x-twitter"></i></a>
+            <a href="#" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4>Navegación</h4>
+          <div class="footer-links">
+            <a href="#habitaciones">Habitaciones</a>
+            <a href="#espacios">Espacios</a>
+            <a href="#servicios">Servicios</a>
+            <a href="#opiniones">Opiniones</a>
+            <a href="#reserva">Reservar</a>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="footer-bottom">
+        <p>&copy; 2026 Hotel Las Gaviotas. Todos los derechos reservados.</p>
+      </div>
+    </div>
+  </footer>
+
+</div><!-- cierra #sitio-publico: todo lo público, footer incluido, se oculta junto -->
+
+<!-- ===== PANEL DEL PERSONAL ===== -->
+<div class="container">
+  <section class="card panel-personal hidden" id="panel-personal">
+    <div class="panel-header">
+      <h2>Panel de personal</h2>
+      <button type="button" id="btn-logout-personal" class="btn-login">Cerrar sesión</button>
+    </div>
+
+    <div class="panel-table-wrapper">
+      <table class="panel-table" id="tabla-reservas-personal">
+        <thead>
+          <tr>
+            <th>Estado</th>
+            <th>Huésped</th>
+            <th>Teléfono</th>
+            <th>Huéspedes</th>
+            <th>Ingreso</th>
+            <th>Salida</th>
+            <th>Servicios</th>
+            <th>Comentarios</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="panel-tbody">
+          <!-- Se completa cuando esté la gestión de reservas (T05) -->
+        </tbody>
+      </table>
+    </div>
+
+    <p class="panel-empty" id="panel-empty-msg">Todavía no hay reservas cargadas.</p>
+  </section>
+</div>
+
+<script src="src/core/usuarios.js"></script>
+<script src="src/core/reservas.js"></script>
+<script src="src/app.js"></script>
+</body>
+
+</html>
