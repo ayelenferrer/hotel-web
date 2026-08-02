@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   renderHabitaciones();
   renderServicios();
+  renderOpiniones();
 
   const formRegister = document.getElementById('form-register');
   const formLogin = document.getElementById('form-login');
@@ -11,6 +12,15 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('btn-logout-personal').addEventListener('click', cerrarSesionPersonal);
   document.getElementById('btn-logout-cliente').addEventListener('click', cerrarSesionPersonal);
   document.getElementById('welcome-continue').addEventListener('click', cerrarBienvenida);
+  document.getElementById('form-opinion').addEventListener('submit', manejarOpinion);
+  document.getElementById('reviews-prev').addEventListener('click', function () {
+    desplazarOpiniones(-1);
+  });
+  document.getElementById('reviews-next').addEventListener('click', function () {
+    desplazarOpiniones(1);
+  });
+  document.getElementById('reviews-container').addEventListener('scroll', actualizarLimitesCarrusel);
+  actualizarLimitesCarrusel();
 
   // Limpia los mensajes de error/éxito cada vez que se abre el modal de login/registro
   document.getElementById('modal-toggle').addEventListener('change', function (e) {
@@ -72,6 +82,89 @@ function renderServicios() {
       '</div>'
     );
   }).join('');
+}
+
+function renderOpiniones() {
+  const contenedor = document.getElementById('reviews-container');
+  if (!contenedor) return;
+
+  const opiniones = obtenerOpiniones();
+
+  contenedor.innerHTML = opiniones.map(function (op) {
+    const estrellas = '★'.repeat(op.estrellas) + '☆'.repeat(5 - op.estrellas);
+    return (
+      '<div class="review-card">' +
+        '<div class="stars">' + estrellas + '</div>' +
+        '<h4>' + op.nombre + '</h4>' +
+        '<p>' + op.comentario + '</p>' +
+        '<div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>' +
+      '</div>'
+    );
+  }).join('');
+
+  actualizarLimitesCarrusel();
+}
+
+function desplazarOpiniones(direccion) {
+  const contenedor = document.getElementById('reviews-container');
+  const tarjeta = contenedor.querySelector('.review-card');
+  if (!tarjeta) return;
+
+  const ancho = tarjeta.getBoundingClientRect().width + 24; // 24px = gap de 1.5rem
+  contenedor.scrollBy({ left: direccion * ancho, behavior: 'smooth' });
+}
+
+function actualizarLimitesCarrusel() {
+  const carrusel = document.querySelector('.reviews-carousel');
+  const contenedor = document.getElementById('reviews-container');
+  if (!carrusel || !contenedor) return;
+
+  const alInicio = contenedor.scrollLeft <= 4;
+  const alFinal = contenedor.scrollLeft + contenedor.clientWidth >= contenedor.scrollWidth - 4;
+
+  carrusel.classList.toggle('at-start', alInicio);
+  carrusel.classList.toggle('at-end', alFinal);
+}
+
+function manejarOpinion(evento) {
+  evento.preventDefault();
+
+  const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
+
+  if (!usuarioActual || usuarioActual.rol !== 'cliente') {
+    mostrarMensaje('opinion-message', 'Iniciá sesión como cliente para dejar tu opinión.', 'error');
+    return;
+  }
+
+  if (!clientePuedeOpinar(usuarioActual.email)) {
+    mostrarMensaje('opinion-message', 'Necesitás tener una reserva registrada para poder opinar.', 'error');
+    return;
+  }
+
+  const datos = {
+    usuarioId: usuarioActual.email,
+    nombre: document.getElementById('opinion-nombre').value,
+    comentario: document.getElementById('opinion-comentario').value,
+    estrellas: document.getElementById('opinion-estrellas').value
+  };
+
+  const validacion = validarOpinion(datos);
+
+  if (!validacion.valido) {
+    mostrarMensaje('opinion-message', validacion.errores[0], 'error');
+    return;
+  }
+
+  datos.estrellas = Number(datos.estrellas);
+  agregarOpinion(datos);
+  renderOpiniones();
+
+  document.getElementById('opinion-toggle').checked = false;
+  document.getElementById('form-opinion').reset();
+  document.getElementById('opinion-message').textContent = '';
+  document.getElementById('opinion-message').className = 'form-message';
+
+  mostrarTarjetaMensaje('¡Gracias!', 'Tu opinión fue publicada con éxito.', 'success');
 }
 
 // ===========================

@@ -423,7 +423,9 @@
       </div>
     </section>
 
-    <!-- ===== OPINIONES ===== -->
+<!-- ===== OPINIONES ===== -->
+    <input type="checkbox" id="opinion-toggle" class="modal-toggle">
+
     <section class="reviews-section" id="opiniones">
       <div class="section-header">
         <h2>Opiniones de huéspedes</h2>
@@ -431,38 +433,58 @@
         <div class="line"></div>
       </div>
 
-      <div class="review-grid">
+<div class="reviews-carousel">
+        <button type="button" class="reviews-arrow prev" id="reviews-prev" aria-label="Ver opiniones anteriores">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
 
-        <div class="review-card">
-          <div class="stars">★★★★★</div>
-          <h4>Ana López</h4>
-          <p>Excelente atención y muy buena ubicación. Volvería sin dudarlo.</p>
-          <div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificada</div>
+        <div class="review-grid" id="reviews-container">
+          <!-- Se genera dinámicamente desde opiniones.js -->
         </div>
 
-        <div class="review-card">
-          <div class="stars">★★★★★</div>
-          <h4>Martín Pereira</h4>
-          <p>Ideal para viajes de trabajo. WiFi impecable y escritorio cómodo.</p>
-          <div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>
-        </div>
+        <button type="button" class="reviews-arrow next" id="reviews-next" aria-label="Ver más opiniones">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
 
-        <div class="review-card">
-          <div class="stars">★★★★☆</div>
-          <h4>Lucía Fernández</h4>
-          <p>Muy cómoda la habitación Business, todo limpio y bien atendido.</p>
-          <div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificada</div>
-        </div>
-
-        <div class="review-card">
-          <div class="stars">★★★★★</div>
-          <h4>Carlos Sosa</h4>
-          <p>El desayuno buffet es excelente y el traslado al aeropuerto salió puntual. Todo impecable.</p>
-          <div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>
-        </div>
-
+      <div class="reviews-cta">
+        <label for="opinion-toggle" class="btn-primary">
+          <i class="fa-solid fa-star"></i> Dejar una opinión
+        </label>
       </div>
     </section>
+
+    <!-- ===== MODAL OPINIÓN ===== -->
+    <div class="modal-overlay">
+      <label for="opinion-toggle" class="modal-close-bg" aria-label="Cerrar"></label>
+
+      <div class="modal-box">
+        <label for="opinion-toggle" class="modal-close" aria-label="Cerrar">&times;</label>
+
+        <h2 class="modal-title">Contanos tu experiencia</h2>
+
+        <form id="form-opinion">
+
+          <input type="text" id="opinion-nombre" name="opinion-nombre" placeholder="Nombre y apellido">
+
+          <select id="opinion-estrellas" name="opinion-estrellas">
+            <option value="">Calificación</option>
+            <option value="5">★★★★★ (5 - Excelente)</option>
+            <option value="4">★★★★☆ (4 - Muy bueno)</option>
+            <option value="3">★★★☆☆ (3 - Bueno)</option>
+            <option value="2">★★☆☆☆ (2 - Regular)</option>
+            <option value="1">★☆☆☆☆ (1 - Malo)</option>
+          </select>
+
+          <textarea id="opinion-comentario" name="opinion-comentario" rows="3" placeholder="Contanos tu experiencia en el hotel..."></textarea>
+
+          <p class="form-message" id="opinion-message"></p>
+
+          <button type="submit">Publicar opinión</button>
+
+        </form>
+      </div>
+    </div>
 
   </div><!-- cierra .container -->
 
@@ -542,6 +564,7 @@
 <script src="src/core/usuarios.js"></script>
 <script src="src/core/reservas.js"></script>
 <script src="src/core/catalogo.js"></script>
+<script src="src/core/opiniones.js"></script>
 <script src="src/app.js"></script>
 </body>
 

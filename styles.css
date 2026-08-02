@@ -273,7 +273,7 @@ header {
   transition:opacity .25s;
   z-index:200;
 }
-#modal-toggle:checked ~ .modal-overlay { opacity:1; pointer-events:auto; }
+.modal-toggle:checked ~ .modal-overlay { opacity:1; pointer-events:auto; }
 .modal-close-bg { position:absolute; inset:0; cursor:pointer; }
 .modal-box {
   position:relative;
@@ -888,12 +888,26 @@ header {
 
 /* ===== REVIEWS ===== */
 .reviews-section { padding:5rem 0; }
+
+.reviews-carousel {
+  position: relative;
+}
 .review-grid {
-  display:grid;
-  gap:1.5rem;
-  grid-template-columns:1fr;
+  display: flex;
+  gap: 1.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: .3rem .2rem 1.5rem;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.review-grid::-webkit-scrollbar {
+  display: none;
 }
 .review-card {
+  flex: 0 0 260px;
+  scroll-snap-align: start;
   background:var(--white);
   padding:1.6rem;
   border-radius:var(--radius);
@@ -901,7 +915,10 @@ header {
   transition:all .25s;
   display:flex;
   flex-direction:column;
-  height:100%;
+  height:auto;
+}
+@media (min-width: 480px) {
+  .review-card { flex-basis: 280px; }
 }
 .review-card:hover {
   transform:translateY(-5px);
@@ -925,8 +942,129 @@ header {
 }
 .reviewer-role i { color:var(--action); }
 
-@media (min-width:1024px) {
-  .review-grid { grid-template-columns:repeat(4,1fr); }
+.reviews-arrow {
+  display: none;
+}
+@media (min-width: 768px) {
+  .reviews-carousel {
+    padding: 0 3.2rem;
+  }
+  .review-grid {
+    scroll-padding-left: .2rem;
+  }
+  .reviews-carousel::before,
+  .reviews-carousel::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 1.5rem;
+    width: 2.5rem;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .reviews-carousel::before {
+    left: 3.2rem;
+    background: linear-gradient(90deg, var(--bg), rgba(243,247,250,0));
+  }
+  .reviews-carousel::after {
+    right: 3.2rem;
+    background: linear-gradient(270deg, var(--bg), rgba(243,247,250,0));
+  }
+  .reviews-arrow {
+    display: flex;
+    position: absolute;
+    top: 42%;
+    transform: translateY(-50%);
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--white);
+    border: 1px solid var(--border);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    color: var(--primary);
+    z-index: 5;
+    transition: background .2s, color .2s, border-color .2s;
+  }
+  .reviews-arrow:hover {
+    background: var(--action);
+    color: var(--white);
+    border-color: var(--action);
+  }
+  .reviews-arrow.prev { left: 0; }
+  .reviews-arrow.next { right: 0; }
+
+  .reviews-carousel.at-start::before,
+  .reviews-carousel.at-start .reviews-arrow.prev {
+    display: none;
+  }
+  .reviews-carousel.at-end::after,
+  .reviews-carousel.at-end .reviews-arrow.next {
+    display: none;
+  }
+}
+
+.reviews-cta {
+  text-align: center;
+  margin-top: 2.5rem;
+}
+.reviews-cta .btn-primary {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+/* Reusa el estilo del modal-box para el form de opinión */
+.modal-box .modal-title {
+  color: var(--primary);
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+}
+.modal-box #form-opinion input,
+.modal-box #form-opinion select,
+.modal-box #form-opinion textarea {
+  width: 100%;
+  padding: 12px 14px;
+  margin-bottom: .75rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: .9rem;
+  color: var(--text);
+  background: var(--bg);
+  transition: border-color .2s, box-shadow .2s;
+  outline: none;
+}
+.modal-box #form-opinion textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+.modal-box #form-opinion input:focus,
+.modal-box #form-opinion select:focus,
+.modal-box #form-opinion textarea:focus {
+  border-color: var(--action);
+  background: var(--white);
+  box-shadow: 0 0 0 3px rgba(var(--action-rgb),.14);
+}
+.modal-box #form-opinion button {
+  width: 100%;
+  background: var(--action);
+  color: var(--white);
+  border: none;
+  padding: 13px;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: .95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .25s;
+}
+.modal-box #form-opinion button:hover {
+  background: var(--action-hover);
 }
 
 /* ===== FOOTER ===== */
