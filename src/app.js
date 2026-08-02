@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   renderHabitaciones();
   renderServicios();
+  renderOpiniones();
 
   const formRegister = document.getElementById('form-register');
   const formLogin = document.getElementById('form-login');
@@ -79,6 +80,15 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('btn-open-personal').addEventListener('click', abrirPanelPersonal);
   document.getElementById('btn-logout-cliente').addEventListener('click', cerrarSesionPersonal);
   document.getElementById('welcome-continue').addEventListener('click', cerrarBienvenida);
+  document.getElementById('form-opinion').addEventListener('submit', manejarOpinion);
+  document.getElementById('reviews-prev').addEventListener('click', function () {
+    desplazarOpiniones(-1);
+  });
+  document.getElementById('reviews-next').addEventListener('click', function () {
+    desplazarOpiniones(1);
+  });
+  document.getElementById('reviews-container').addEventListener('scroll', actualizarLimitesCarrusel);
+  actualizarLimitesCarrusel();
 
   // Limpia los mensajes de error/éxito cada vez que se abre el modal de login/registro
   document.getElementById('modal-toggle').addEventListener('change', function (e) {
@@ -140,6 +150,89 @@ function renderServicios() {
       '</div>'
     );
   }).join('');
+}
+
+function renderOpiniones() {
+  const contenedor = document.getElementById('reviews-container');
+  if (!contenedor) return;
+
+  const opiniones = obtenerOpiniones();
+
+  contenedor.innerHTML = opiniones.map(function (op) {
+    const estrellas = '★'.repeat(op.estrellas) + '☆'.repeat(5 - op.estrellas);
+    return (
+      '<div class="review-card">' +
+        '<div class="stars">' + estrellas + '</div>' +
+        '<h4>' + op.nombre + '</h4>' +
+        '<p>' + op.comentario + '</p>' +
+        '<div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>' +
+      '</div>'
+    );
+  }).join('');
+
+  actualizarLimitesCarrusel();
+}
+
+function desplazarOpiniones(direccion) {
+  const contenedor = document.getElementById('reviews-container');
+  const tarjeta = contenedor.querySelector('.review-card');
+  if (!tarjeta) return;
+
+  const ancho = tarjeta.getBoundingClientRect().width + 24; // 24px = gap de 1.5rem
+  contenedor.scrollBy({ left: direccion * ancho, behavior: 'smooth' });
+}
+
+function actualizarLimitesCarrusel() {
+  const carrusel = document.querySelector('.reviews-carousel');
+  const contenedor = document.getElementById('reviews-container');
+  if (!carrusel || !contenedor) return;
+
+  const alInicio = contenedor.scrollLeft <= 4;
+  const alFinal = contenedor.scrollLeft + contenedor.clientWidth >= contenedor.scrollWidth - 4;
+
+  carrusel.classList.toggle('at-start', alInicio);
+  carrusel.classList.toggle('at-end', alFinal);
+}
+
+function manejarOpinion(evento) {
+  evento.preventDefault();
+
+  const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
+
+  if (!usuarioActual || usuarioActual.rol !== 'cliente') {
+    mostrarMensaje('opinion-message', 'Iniciá sesión como cliente para dejar tu opinión.', 'error');
+    return;
+  }
+
+  if (!clientePuedeOpinar(usuarioActual.email)) {
+    mostrarMensaje('opinion-message', 'Necesitás tener una reserva registrada para poder opinar.', 'error');
+    return;
+  }
+
+  const datos = {
+    usuarioId: usuarioActual.email,
+    nombre: document.getElementById('opinion-nombre').value,
+    comentario: document.getElementById('opinion-comentario').value,
+    estrellas: document.getElementById('opinion-estrellas').value
+  };
+
+  const validacion = validarOpinion(datos);
+
+  if (!validacion.valido) {
+    mostrarMensaje('opinion-message', validacion.errores[0], 'error');
+    return;
+  }
+
+  datos.estrellas = Number(datos.estrellas);
+  agregarOpinion(datos);
+  renderOpiniones();
+
+  document.getElementById('opinion-toggle').checked = false;
+  document.getElementById('form-opinion').reset();
+  document.getElementById('opinion-message').textContent = '';
+  document.getElementById('opinion-message').className = 'form-message';
+
+  mostrarTarjetaMensaje('¡Gracias!', 'Tu opinión fue publicada con éxito.', 'success');
 }
 
 // ===========================
@@ -205,6 +298,8 @@ function manejarRegistro(evento) {
 
 function manejarLogin(evento) {
   evento.preventDefault();
+  limpiarMensajes();
+  ocultarTarjetaMensaje();
 
   const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value;
@@ -217,6 +312,7 @@ function manejarLogin(evento) {
     };
 
     localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(usuarioActual));
+    actualizarSeccionReservasSegunSesion(usuarioActual);
 
     cerrarModalLogin();
 
@@ -244,6 +340,7 @@ function manejarLogin(evento) {
 
   resultado.cliente.rol = 'cliente';
   localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(resultado.cliente));
+  actualizarSeccionReservasSegunSesion(resultado.cliente);
   cerrarModalLogin();
 
   mostrarTarjetaMensaje(
@@ -280,16 +377,21 @@ function mostrarTarjetaMensaje(titulo, texto, tipo) {
   }
 }
 
-function cerrarBienvenida() {
+function ocultarTarjetaMensaje() {
   const welcomeOverlay = document.getElementById('welcome-overlay');
   welcomeOverlay.classList.add('hidden');
   welcomeOverlay.hidden = true;
+}
+
+function cerrarBienvenida() {
+  ocultarTarjetaMensaje();
 
   const usuarioActual = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser));
 
   if (!usuarioActual) return;
 
   actualizarNavSegunSesion(usuarioActual);
+  actualizarSeccionReservasSegunSesion(usuarioActual);
 }
 
 function abrirPanelPersonal() {
@@ -338,10 +440,63 @@ function actualizarNavSegunSesion(usuarioActual) {
   }
 }
 
+function actualizarSeccionReservasSegunSesion(usuarioActual) {
+  const formReserva = document.getElementById('form-reserva');
+  const bannerAnterior = document.querySelector('.logged-user-banner');
+  const reservaNombre = document.getElementById('reserva-nombre');
+  const reservaTelefono = document.getElementById('reserva-telefono');
+  const reservaCheckIn = document.getElementById('reserva-fecha-in');
+  const reservaCheckOut = document.getElementById('reserva-fecha-out');
+  const reservationFeedback = document.getElementById('reservation-feedback');
+
+  if (!formReserva || !reservaNombre || !reservaTelefono || !reservaCheckIn || !reservaCheckOut) {
+    return;
+  }
+
+  const hoy = new Date();
+  const fechaLocal = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  reservaCheckIn.min = fechaLocal;
+  reservaCheckOut.min = fechaLocal;
+
+  const esCliente = usuarioActual && usuarioActual.rol === 'cliente';
+
+  if (reservationFeedback) {
+    reservationFeedback.innerHTML = '';
+  }
+
+  if (esCliente) {
+    reservaNombre.value = usuarioActual.name || usuarioActual.nombre || '';
+    reservaTelefono.value = usuarioActual.phone || usuarioActual.telefono || '';
+
+    let banner = bannerAnterior;
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.className = 'logged-user-banner';
+      const reserveCard = document.querySelector('.reserve-card');
+      if (reserveCard) {
+        reserveCard.insertBefore(banner, formReserva);
+      }
+    }
+
+    if (banner) {
+      banner.textContent = `Sesión iniciada como ${usuarioActual.name || usuarioActual.nombre}. Los datos se cargaron automáticamente.`;
+    }
+    return;
+  }
+
+  reservaNombre.value = '';
+  reservaTelefono.value = '';
+
+  if (bannerAnterior) {
+    bannerAnterior.remove();
+  }
+}
+
 function cerrarSesionPersonal() {
   localStorage.removeItem(STORAGE_KEYS.currentUser);
 
   cerrarPanelPersonal();
+  actualizarSeccionReservasSegunSesion(null);
 
   document.getElementById('btn-login-nav').style.display = 'inline-block';
   const openPersonal = document.getElementById('btn-open-personal');
@@ -387,7 +542,7 @@ function initReservationFlow(context) {
   const currentUser = getCurrentUser();
   const todayValue = getTodayInputValue();
   reservationElements.reservaCheckIn.min = todayValue;
-  reservationElements.reservaCheckOut.min = todayValue;
+  updateCheckoutMinLimit();
 
   ensureSeedAdminUser();
   updateAuthControls(currentUser);
@@ -396,14 +551,15 @@ function initReservationFlow(context) {
   }
 
   if (currentUser) {
-    applyUserToReservationForm(currentUser);
-    renderBanner(`Sesión iniciada como ${currentUser.name || currentUser.nombre}. Los datos se cargaron automáticamente.`);
+    actualizarSeccionReservasSegunSesion(currentUser);
     refreshAdminReservationsView(currentUser);
   }
 
   formReserva.addEventListener('submit', handleReservationPreview);
   formReserva.addEventListener('input', clearFeedbackIfIdle);
   formReserva.addEventListener('change', clearFeedbackIfIdle);
+  reservationElements.reservaCheckIn.addEventListener('change', updateCheckoutMinLimit);
+  reservationElements.reservaCheckIn.addEventListener('input', updateCheckoutMinLimit);
   reservationElements.transfer.addEventListener('change', () => {
     if (!reservationElements.transfer.checked) {
       reservationElements.transferTramo.value = '';
@@ -472,6 +628,7 @@ function initReservationFlow(context) {
 
     reservationFeedback.innerHTML = `
       <div class="feedback-card">
+        <button type="button" class="reservation-close" id="btn-close-reservation-summary" aria-label="Cerrar resumen">&times;</button>
         <h3>Resumen previo de la reserva</h3>
         <p>Revisá los datos antes de confirmar. Si algo no coincide, podés volver al formulario y ajustar la información.</p>
         <ul class="summary-list">
@@ -492,11 +649,14 @@ function initReservationFlow(context) {
           <strong>${formatCurrency(draft.total)}</strong>
         </div>
         <div class="summary-actions">
+          <button type="button" class="summary-close" id="btn-dismiss-reservation-summary">Cerrar</button>
           <button type="button" class="summary-edit" id="btn-edit-reservation">Volver a editar</button>
           <button type="button" class="summary-confirm" id="btn-confirm-reservation">Confirmar reserva</button>
         </div>
       </div>
     `;
+
+    bindReservationSummaryClose();
 
     document.getElementById('btn-edit-reservation').addEventListener('click', () => {
       clearFeedback();
@@ -552,6 +712,7 @@ function initReservationFlow(context) {
     reservationFeedback.innerHTML = `
       <div class="success-card">
         <div class="success-badge"><i class="fa-solid fa-circle-check"></i> Reserva guardada</div>
+        <button type="button" class="reservation-close" id="btn-close-success-summary" aria-label="Cerrar confirmación">&times;</button>
         <h3>Tu reserva fue confirmada</h3>
         <p>Gracias por tu reserva. Te enviamos un correo de confirmación.</p>
         <ul class="summary-list">
@@ -564,15 +725,19 @@ function initReservationFlow(context) {
           <span>Total final</span>
           <strong>${formatCurrency(reservation.pricing.total)}</strong>
         </div>
+        <div class="summary-actions">
+          <button type="button" class="summary-close" id="btn-dismiss-success-summary">Cerrar</button>
+        </div>
       </div>
     `;
 
     formReserva.reset();
     reservationElements.reservaCheckIn.min = getTodayInputValue();
-    reservationElements.reservaCheckOut.min = getTodayInputValue();
+    updateCheckoutMinLimit();
     if (getCurrentUser()) {
       applyUserToReservationForm(getCurrentUser());
     }
+    bindReservationSummaryClose();
     reservationFeedback.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -601,6 +766,18 @@ function initReservationFlow(context) {
   function applyUserToReservationForm(user) {
     reservationElements.reservaName.value = user.name || user.nombre || '';
     reservationElements.reservaPhone.value = user.phone || user.telefono || '';
+  }
+
+  function updateCheckoutMinLimit() {
+    const todayValue = getTodayInputValue();
+    const checkInValue = reservationElements.reservaCheckIn.value;
+    const minimumCheckout = checkInValue ? getNextDayInputValue(checkInValue) : todayValue;
+
+    reservationElements.reservaCheckOut.min = minimumCheckout;
+
+    if (reservationElements.reservaCheckOut.value && reservationElements.reservaCheckOut.value < minimumCheckout) {
+      reservationElements.reservaCheckOut.value = minimumCheckout;
+    }
   }
 
   function renderBanner(message) {
@@ -731,6 +908,21 @@ function initReservationFlow(context) {
 
   function clearFeedback() {
     reservationFeedback.innerHTML = '';
+  }
+
+  function bindReservationSummaryClose() {
+    const closeButtons = [
+      document.getElementById('btn-close-reservation-summary'),
+      document.getElementById('btn-dismiss-reservation-summary'),
+      document.getElementById('btn-close-success-summary'),
+      document.getElementById('btn-dismiss-success-summary')
+    ].filter(Boolean);
+
+    closeButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        clearFeedback();
+      });
+    });
   }
 
   function loadUsers() {
@@ -873,6 +1065,13 @@ function initReservationFlow(context) {
   function getTodayInputValue() {
     const now = new Date();
     const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return localDate.toISOString().slice(0, 10);
+  }
+
+  function getNextDayInputValue(value) {
+    const date = new Date(`${value}T00:00:00`);
+    date.setDate(date.getDate() + 1);
+    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
     return localDate.toISOString().slice(0, 10);
   }
 
