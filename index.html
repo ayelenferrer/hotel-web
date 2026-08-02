@@ -54,6 +54,11 @@
             Ingresar
           </label>
 
+          <!-- Se muestra solo para el administrador -->
+          <button type="button" id="btn-open-personal" class="btn-login" hidden>
+            Panel de personal
+          </button>
+
           <!-- Se muestra cuando hay un cliente logueado -->
           <div id="usuario-nav" class="usuario-nav" style="display: none;">
             <span id="nombre-usuario"></span>
@@ -123,6 +128,40 @@
         Aceptar
       </button>
 
+    </div>
+  </div>
+
+  <!-- ===== CANCELACIÓN ===== -->
+  <div class="cancel-modal-overlay" id="cancel-modal" hidden aria-hidden="true">
+    <div class="cancel-modal-backdrop" data-cancel-dismiss></div>
+    <div class="cancel-modal-box" role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title">
+      <button type="button" class="cancel-modal-close" data-cancel-dismiss aria-label="Cerrar">&times;</button>
+      <div class="cancel-modal-hero">
+        <div class="cancel-modal-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div>
+          <div class="cancel-modal-kicker">Acción irreversible</div>
+          <h3 id="cancel-modal-title">Confirmar cancelación</h3>
+        </div>
+      </div>
+      <p id="cancel-modal-message"></p>
+      <div class="cancel-modal-summary" aria-label="Detalle del cargo de cancelación">
+        <div class="cancel-summary-item">
+          <span>Cargo aplicado</span>
+          <strong id="cancel-modal-charge">-</strong>
+        </div>
+        <div class="cancel-summary-item">
+          <span>Antelación</span>
+          <strong id="cancel-modal-notice">-</strong>
+        </div>
+        <div class="cancel-summary-item">
+          <span>Porcentaje</span>
+          <strong id="cancel-modal-rate">-</strong>
+        </div>
+      </div>
+      <div class="cancel-modal-actions">
+        <button type="button" class="cancel-modal-btn cancel-modal-btn-secondary" data-cancel-dismiss>Volver</button>
+        <button type="button" class="cancel-modal-btn cancel-modal-btn-primary" id="cancel-modal-confirm">Sí, cancelar</button>
+      </div>
     </div>
   </div>
 
@@ -364,6 +403,7 @@
           </button>
 
         </form>
+        <div id="reservation-feedback" class="reservation-feedback" aria-live="polite"></div>
       </div>
     </section>
 
@@ -506,38 +546,52 @@
 
 </div><!-- cierra #sitio-publico: todo lo público, footer incluido, se oculta junto -->
 
-<!-- ===== PANEL DEL PERSONAL ===== -->
-<div class="container">
-  <section class="card panel-personal hidden" id="panel-personal">
-    <div class="panel-header">
-      <h2>Panel de personal</h2>
-      <button type="button" id="btn-logout-personal" class="btn-login">Cerrar sesión</button>
-    </div>
+    <!-- ===== PANEL ADMIN ===== -->
+    <div class="personal-modal" id="personal-modal" hidden aria-hidden="true">
+      <div class="personal-modal-backdrop" id="personal-modal-backdrop"></div>
 
-    <div class="panel-table-wrapper">
-      <table class="panel-table" id="tabla-reservas-personal">
-        <thead>
-          <tr>
-            <th>Estado</th>
-            <th>Huésped</th>
-            <th>Teléfono</th>
-            <th>Huéspedes</th>
-            <th>Ingreso</th>
-            <th>Salida</th>
-            <th>Servicios</th>
-            <th>Comentarios</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="panel-tbody">
-          <!-- Se completa cuando esté la gestión de reservas (T05) -->
-        </tbody>
-      </table>
-    </div>
+      <section class="personal-modal-card panel-personal" role="dialog" aria-modal="true" aria-labelledby="personal-modal-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="personal-modal-title">Panel de personal</h2>
+            <p class="panel-subtitle">Gestión de las reservas del hotel</p>
+          </div>
 
-    <p class="panel-empty" id="panel-empty-msg">Todavía no hay reservas cargadas.</p>
-  </section>
-</div>
+          <div class="panel-actions">
+            <button type="button" id="btn-back-site" class="btn-login">Volver al sitio</button>
+            <button type="button" id="btn-logout-personal" class="btn-login">Cerrar sesión</button>
+            <button type="button" id="btn-close-personal" class="personal-modal-close" aria-label="Cerrar panel">&times;</button>
+          </div>
+        </div>
+
+        <section class="admin-section" id="admin-section" hidden>
+          <div id="admin-reservations-feedback" class="inline-alert info admin-feedback">
+            Iniciá sesión como administrador para ver las reservas.
+          </div>
+
+          <div class="panel-table-wrapper">
+            <table class="panel-table" id="tabla-reservas-personal">
+              <thead>
+                <tr>
+                  <th>Estado</th>
+                  <th>Huésped</th>
+                  <th>Teléfono</th>
+                  <th>Huéspedes</th>
+                  <th>Ingreso</th>
+                  <th>Salida</th>
+                  <th>Servicios</th>
+                  <th>Comentarios</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="admin-reservations-list" aria-live="polite"></tbody>
+            </table>
+          </div>
+
+          <p class="panel-empty" id="panel-empty-msg" hidden>Todavía no hay reservas cargadas.</p>
+        </section>
+      </section>
+    </div>
 
 <script src="src/core/usuarios.js"></script>
 <script src="src/core/reservas.js"></script>
