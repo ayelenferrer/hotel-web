@@ -12,6 +12,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
   const formRegister = document.getElementById('form-register');
   const formLogin = document.getElementById('form-login');
+  if (formRegister) {
+    formRegister.onsubmit = manejarRegistro;
+  }
+  if (formLogin) {
+    formLogin.onsubmit = manejarLogin;
+  }
   const formReserva = document.getElementById('form-reserva');
   const reservationFeedback = document.getElementById('reservation-feedback');
   const adminSection = document.getElementById('admin-section');
@@ -32,8 +38,6 @@ document.addEventListener('DOMContentLoaded', function () {
   const personalLogoutButton = document.getElementById('btn-logout-personal');
   const panelEmptyMessage = document.getElementById('panel-empty-msg');
 
-  formRegister.addEventListener('submit', manejarRegistro);
-  formLogin.addEventListener('submit', manejarLogin);
   if (formReserva && reservationFeedback && adminSection && adminReservationsList && adminReservationsFeedback && cancelModal && cancelModalMessage && cancelModalCharge && cancelModalNotice && cancelModalRate && cancelModalConfirm && panelEmptyMessage) {
     const reservationElements = {
       reservaName: document.getElementById('reserva-nombre'),
@@ -77,7 +81,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  document.getElementById('btn-open-personal').addEventListener('click', abrirPanelPersonal);
   document.getElementById('btn-logout-cliente').addEventListener('click', cerrarSesionPersonal);
   document.getElementById('welcome-continue').addEventListener('click', cerrarBienvenida);
   document.getElementById('form-opinion').addEventListener('submit', manejarOpinion);
@@ -116,15 +119,15 @@ function renderHabitaciones() {
 
     return (
       '<div class="room-slide">' +
-        '<div class="room-card">' +
-          '<img src="' + habitacion.imagen + '" alt="' + habitacion.nombre + '">' +
-          '<div class="room-content">' +
-            '<h3>' + habitacion.nombre + '</h3>' +
-            '<p>' + habitacion.descripcion + '</p>' +
-            '<div class="price">USD ' + habitacion.precio + ' / noche</div>' +
-            '<div class="room-features">' + features + '</div>' +
-          '</div>' +
-        '</div>' +
+      '<div class="room-card">' +
+      '<img src="' + habitacion.imagen + '" alt="' + habitacion.nombre + '">' +
+      '<div class="room-content">' +
+      '<h3>' + habitacion.nombre + '</h3>' +
+      '<p>' + habitacion.descripcion + '</p>' +
+      '<div class="price">USD ' + habitacion.precio + ' / noche</div>' +
+      '<div class="room-features">' + features + '</div>' +
+      '</div>' +
+      '</div>' +
       '</div>'
     );
   }).join('');
@@ -141,12 +144,12 @@ function renderServicios() {
 
     return (
       '<div class="service-item">' +
-        badge +
-        '<div class="service-icon"><i class="fa-solid ' + servicio.icon + '"></i></div>' +
-        '<div class="service-body">' +
-          '<h3>' + servicio.nombre + '</h3>' +
-          '<p>' + servicio.descripcion + '</p>' +
-        '</div>' +
+      badge +
+      '<div class="service-icon"><i class="fa-solid ' + servicio.icon + '"></i></div>' +
+      '<div class="service-body">' +
+      '<h3>' + servicio.nombre + '</h3>' +
+      '<p>' + servicio.descripcion + '</p>' +
+      '</div>' +
       '</div>'
     );
   }).join('');
@@ -162,10 +165,10 @@ function renderOpiniones() {
     const estrellas = '★'.repeat(op.estrellas) + '☆'.repeat(5 - op.estrellas);
     return (
       '<div class="review-card">' +
-        '<div class="stars">' + estrellas + '</div>' +
-        '<h4>' + op.nombre + '</h4>' +
-        '<p>' + op.comentario + '</p>' +
-        '<div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>' +
+      '<div class="stars">' + estrellas + '</div>' +
+      '<h4>' + op.nombre + '</h4>' +
+      '<p>' + op.comentario + '</p>' +
+      '<div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>' +
       '</div>'
     );
   }).join('');
@@ -296,57 +299,162 @@ function manejarRegistro(evento) {
   document.getElementById('form-register').reset();
 }
 
+/*
+let loginEnProceso = false;
+
 function manejarLogin(evento) {
   evento.preventDefault();
+  evento.stopImmediatePropagation();
+  if (loginEnProceso) {
+    return;
+  }
+  loginEnProceso = true;
+  limpiarMensajes();
+  ocultarTarjetaMensaje();
+  
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const password = document.getElementById('login-password').value;
+  let usuarioActual = null;
+  // Login del administrador
+  if (esCredencialAdmin(email, password)) {
+    usuarioActual = {
+      rol: 'admin',
+      nombre: 'Administrador'
+    };
+  } else {
+    // Login de cliente
+    const usuarios = obtenerUsuarios();
+    const resultado = iniciarSesionCliente(email, password, usuarios);
+
+    if (!resultado.ok) {
+      mostrarTarjetaMensaje(
+        'Acceso denegado',
+        'Correo o contraseña incorrectos. Intentá nuevamente.',
+        'error'
+      );
+      return;
+    }
+    usuarioActual = {
+      rol: 'cliente',
+      nombre: resultado.cliente.nombre,
+      email: resultado.cliente.email,
+      edad: resultado.cliente.edad,
+      telefono: resultado.cliente.telefono
+    };
+  }
+  localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(usuarioActual));
+  cerrarModalLogin();
+  actualizarNavSegunSesion(usuarioActual);
+  actualizarSeccionReservasSegunSesion(usuarioActual);
+
+  if (usuarioActual.rol == 'admin') {
+    mostrarTarjetaMensaje(
+      'Bienvenido, Administrador',
+      'Ya podés ingresar al panel de personal.',
+      'success'
+    );
+  } else {
+    mostrarTarjetaMensaje(
+      'Bienvenido',
+      'Hola ' + resultado.cliente.nombre + '.',
+      'success'
+    );
+  }
+}
+*/
+
+function manejarLogin(evento) {
+  evento.preventDefault();
+  evento.stopImmediatePropagation();
+
+  // Si una primera ejecución ya inició sesión,
+  // una segunda ejecución no debe continuar.
+  const sesionExistente = JSON.parse(
+    localStorage.getItem(STORAGE_KEYS.currentUser)
+  );
+
+  if (sesionExistente) {
+    return;
+  }
+
   limpiarMensajes();
   ocultarTarjetaMensaje();
 
-  const email = document.getElementById('login-email').value.trim();
-  const password = document.getElementById('login-password').value;
+  const email = document
+    .getElementById('login-email')
+    .value
+    .trim()
+    .toLowerCase();
 
-  // Login del administrador
+  const password = document
+    .getElementById('login-password')
+    .value;
+
+  // ADMINISTRADOR
   if (esCredencialAdmin(email, password)) {
-    const usuarioActual = {
+    const administrador = {
       rol: 'admin',
       nombre: 'Administrador'
     };
 
-    localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(usuarioActual));
-    actualizarSeccionReservasSegunSesion(usuarioActual);
+    localStorage.setItem(
+      STORAGE_KEYS.currentUser,
+      JSON.stringify(administrador)
+    );
+
+    window.dispatchEvent(new CustomEvent('hotel:sesion-actualizada', {
+      detail: administrador
+    }));
 
     cerrarModalLogin();
+    actualizarNavSegunSesion(administrador);
+    actualizarSeccionReservasSegunSesion(administrador);
 
     mostrarTarjetaMensaje(
       'Bienvenido, Administrador',
-      '',
+      'Ya podés ingresar al panel de personal.',
       'success'
     );
 
     return;
   }
 
-  // Login de cliente
+  // CLIENTE
   const usuarios = obtenerUsuarios();
-  const resultado = iniciarSesionCliente(email, password, usuarios);
+  const resultado = iniciarSesionCliente(
+    email,
+    password,
+    usuarios
+  );
 
-  if (!resultado.ok) {
-    mostrarTarjetaMensaje(
-      'Acceso denegado',
-      'Correo o contraseña incorrectos. Intentá nuevamente.',
-      'error'
+  if (resultado.ok) {
+    const cliente = {
+      ...resultado.cliente,
+      rol: 'cliente'
+    };
+
+    localStorage.setItem(
+      STORAGE_KEYS.currentUser,
+      JSON.stringify(cliente)
     );
+
+    cerrarModalLogin();
+    actualizarNavSegunSesion(cliente);
+    actualizarSeccionReservasSegunSesion(cliente);
+
+    mostrarTarjetaMensaje(
+      'Bienvenido',
+      'Hola ' + cliente.nombre + '.',
+      'success'
+    );
+
     return;
   }
 
-  resultado.cliente.rol = 'cliente';
-  localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(resultado.cliente));
-  actualizarSeccionReservasSegunSesion(resultado.cliente);
-  cerrarModalLogin();
-
   mostrarTarjetaMensaje(
-    'Bienvenido',
-    'Hola ' + resultado.cliente.nombre + '.',
-    'success'
+    'Acceso denegado',
+    'Correo o contraseña incorrectos. Intentá nuevamente.',
+    'error'
   );
 }
 
@@ -540,6 +648,19 @@ function initReservationFlow(context) {
   } = context;
 
   const currentUser = getCurrentUser();
+  window.addEventListener('hotel:sesion-actualizada', function (event) {
+    const usuario = event.detail;
+
+    updateAuthControls(usuario);
+    refreshAdminReservationsView(usuario);
+
+    if (openPersonalButton) {
+      openPersonalButton.hidden = !isAdminUser(usuario);
+      openPersonalButton.style.display = isAdminUser(usuario)
+        ? 'inline-block'
+        : 'none';
+    }
+  });
   const todayValue = getTodayInputValue();
   reservationElements.reservaCheckIn.min = todayValue;
   updateCheckoutMinLimit();
@@ -567,7 +688,16 @@ function initReservationFlow(context) {
   });
 
   if (openPersonalButton) {
-    openPersonalButton.addEventListener('click', abrirPanelPersonal);
+    openPersonalButton.addEventListener('click', function () {
+      const usuarioActual = getCurrentUser();
+
+      if (!isAdminUser(usuarioActual)) {
+        return;
+      }
+
+      refreshAdminReservationsView(usuarioActual);
+      abrirPanelPersonal();
+    });
   }
   if (closePersonalButton) {
     closePersonalButton.addEventListener('click', cerrarPanelPersonal);
@@ -796,8 +926,8 @@ function initReservationFlow(context) {
   function updateAuthControls(user = getCurrentUser()) {
     const loginButton = document.getElementById('btn-login-nav');
     if (loginButton) {
-        loginButton.textContent = 'Ingresar';
-        loginButton.setAttribute('aria-label', 'Ingresar');
+      loginButton.textContent = 'Ingresar';
+      loginButton.setAttribute('aria-label', 'Ingresar');
     }
   }
 
@@ -882,18 +1012,45 @@ function initReservationFlow(context) {
         : `<button type="button" class="admin-cancel-btn" data-cancel-reservation="${escapeHtml(reservationId)}">Cancelar</button>`;
 
     return `
-      <tr>
-        <td><span class="panel-status ${statusClass}">${escapeHtml(status)}</span></td>
-        <td><strong>${escapeHtml(guestName)}</strong></td>
-        <td>${escapeHtml(guestPhone)}</td>
-        <td>${escapeHtml(guests)}</td>
-        <td>${checkIn ? formatDate(checkIn) : '-'}</td>
-        <td>${checkOut ? formatDate(checkOut) : '-'}</td>
-        <td class="panel-services-cell">${escapeHtml(services)}</td>
-        <td class="panel-comments-cell">${escapeHtml(comments)}</td>
-        <td class="panel-action-cell">${action}</td>
-      </tr>
-    `;
+  <tr>
+    <td data-label="Estado">
+      <span class="panel-status ${statusClass}">
+        ${escapeHtml(status)}
+      </span>
+    </td>
+
+    <td data-label="Huésped">
+      <strong>${escapeHtml(guestName)}</strong>
+    </td>
+
+    <td data-label="Teléfono">
+      ${escapeHtml(guestPhone)}
+    </td>
+
+    <td data-label="Huéspedes">
+      ${escapeHtml(guests)}
+    </td>
+
+    <td data-label="Ingreso">
+      ${checkIn ? formatDate(checkIn) : '-'}
+    </td>
+
+    <td data-label="Salida">
+      ${checkOut ? formatDate(checkOut) : '-'}
+    </td>
+
+    <td data-label="Servicios" class="panel-services-cell">
+      ${escapeHtml(services)}
+    </td>
+
+    <td data-label="Comentarios" class="panel-comments-cell">
+      ${escapeHtml(comments)}
+    </td>
+
+    <td data-label="Acciones" class="panel-action-cell">
+      ${action}
+    </td>
+  </tr>`;
   }
 
   function renderFeedbackCard(message, type) {
