@@ -1,3 +1,9 @@
+// Permite que este archivo funcione tanto en el navegador (donde HABITACIONES
+// ya existe como global gracias al <script> de catalogo.js) como en Jest/Node,
+// donde cada archivo se carga aislado con require() y HABITACIONES no existe.
+if (typeof require !== 'undefined' && typeof HABITACIONES === 'undefined') {
+  var { HABITACIONES } = require('./catalogo');
+}
 // ===========================
 // RESERVAS
 // ===========================
@@ -216,8 +222,14 @@ function calcularCostoReserva(datos, habitacion, noches) {
   };
 }
 
-function generarCodigoReserva() {
-  return 'RES-' + Date.now().toString(36).toUpperCase();
+function generarCodigoReserva(reservasExistentes) {
+  reservasExistentes = reservasExistentes || [];
+  var codigo;
+  do {
+    codigo = 'RES-' + Date.now().toString(36).toUpperCase() +
+      Math.floor(Math.random() * 36).toString(36).toUpperCase();
+  } while (reservasExistentes.some(function (r) { return r.codigo === codigo; }));
+  return codigo;
 }
 
 // ===========================
@@ -235,7 +247,7 @@ function crearReserva(datos, usuarioActual) {
   const costo = calcularCostoReserva(datos, validacion.habitacion, validacion.noches);
 
   const nuevaReserva = {
-    codigo: generarCodigoReserva(),
+    codigo: generarCodigoReserva(reservas),
     clienteEmail: usuarioActual ? usuarioActual.email : '',
     nombre: normalizarTexto(datos.nombre),
     apellido: normalizarTexto(datos.apellido),
@@ -315,18 +327,26 @@ function cancelarReserva(codigoReserva) {
 */
 if (typeof module !== "undefined") {
   module.exports = {
+    ESTADO_ACTIVA,
+    ESTADO_CANCELADA,
     obtenerHabitacionPorId,
     normalizarTexto,
     parsearFecha,
+    inicioDelDia,
     diferenciaEnNoches,
     validarCorreo,
     validarTelefonoUruguayo,
+    obtenerReservas,
+    guardarReservas,
     contarUnidadesOcupadas,
     hayDisponibilidad,
     validarDatosReserva,
     calcularServiciosSeleccionados,
     calcularCostoReserva,
     generarCodigoReserva,
-    calcularCargoCancelacion
+    crearReserva,
+    obtenerReservasDeCliente,
+    calcularCargoCancelacion,
+    cancelarReserva
   };
 }

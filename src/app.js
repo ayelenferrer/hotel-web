@@ -1,6 +1,11 @@
 let reservaEnRevision = null;
 let reservaParaCancelar = null;
 
+// En el navegador, document existe y este bloque corre normalmente.
+// En Jest/Node, document no existe: se salta el registro de listeners
+// para poder hacer require("../app") y testear solo las funciones puras
+// de abajo (filaResumen, formatearServicios, obtenerTextoOpcion).
+if (typeof document !== 'undefined') {
 document.addEventListener('DOMContentLoaded', function () {
 
   renderHabitaciones();
@@ -83,10 +88,7 @@ document.addEventListener('DOMContentLoaded', function () {
   actualizarBotonOpinion();
 
 });
-
-// ===========================
-// RESERVA — confirmación previa (RF06) + creación (T05)
-// ===========================
+} // cierra if (typeof document !== 'undefined')
 
 function obtenerTextoOpcion(selectEl) {
   const opcion = selectEl.options[selectEl.selectedIndex];
@@ -218,10 +220,6 @@ function mostrarResumenReserva(reserva) {
   document.getElementById('reserva-overlay').classList.remove('hidden');
 }
 
-// ===========================
-// CANCELACIÓN — compartida entre panel admin y "Mis reservas" (T06)
-// ===========================
-
 function abrirConfirmacionCancelacion(codigo) {
   const reserva = obtenerReservas().find(function (r) { return r.codigo === codigo; });
   if (!reserva) return;
@@ -260,10 +258,6 @@ function confirmarCancelacion() {
     'success'
   );
 }
-
-// ===========================
-// LISTADOS — panel de personal (T07) y "Mis reservas" (T06, cliente)
-// ===========================
 
 function formatearServicios(servicios) {
   if (!servicios || servicios.length === 0) return '—';
@@ -351,10 +345,6 @@ function renderMisReservas() {
   }).join('');
 }
 
-// ===========================
-// CATÁLOGO (T02)
-// ===========================
-
 function renderHabitaciones() {
   const contenedor = document.getElementById('rooms-container');
   if (!contenedor) return;
@@ -401,10 +391,6 @@ function renderServicios() {
     );
   }).join('');
 }
-
-// ===========================
-// OPINIONES (T08)
-// ===========================
 
 function renderOpiniones() {
   const contenedor = document.getElementById('reviews-container');
@@ -499,10 +485,6 @@ function manejarOpinion(evento) {
   mostrarTarjetaMensaje('¡Gracias!', 'Tu opinión fue publicada con éxito.', 'success');
 }
 
-// ===========================
-// LOGIN / REGISTRO
-// ===========================
-
 function obtenerUsuarios() {
   const datos = localStorage.getItem('usuarios');
   return datos ? JSON.parse(datos) : [];
@@ -571,7 +553,6 @@ function manejarLogin(evento) {
   const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value;
 
-  // Login del administrador
   if (esCredencialAdmin(email, password)) {
     localStorage.setItem('usuarioActual', JSON.stringify({
       rol: 'admin',
@@ -584,7 +565,6 @@ function manejarLogin(evento) {
     return;
   }
 
-  // Login de cliente
   const usuarios = obtenerUsuarios();
   const resultado = iniciarSesionCliente(email, password, usuarios);
 

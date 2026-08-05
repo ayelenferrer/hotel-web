@@ -1,3 +1,6 @@
+if (typeof require !== 'undefined' && typeof obtenerReservasDeCliente === 'undefined') {
+  var { obtenerReservasDeCliente } = require('./reservas');
+}
 // ===========================
 // OPINIONES
 // ===========================
