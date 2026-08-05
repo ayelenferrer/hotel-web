@@ -1,3 +1,6 @@
+let reservaEnRevision = null;
+let reservaParaCancelar = null;
+
 document.addEventListener('DOMContentLoaded', function () {
 
   renderHabitaciones();
@@ -6,12 +9,44 @@ document.addEventListener('DOMContentLoaded', function () {
 
   const formRegister = document.getElementById('form-register');
   const formLogin = document.getElementById('form-login');
+  const formReserva = document.getElementById('form-reserva');
+  const inputFechaIn = document.getElementById('reserva-fecha-in');
+  const inputFechaOut = document.getElementById('reserva-fecha-out');
 
   formRegister.addEventListener('submit', manejarRegistro);
   formLogin.addEventListener('submit', manejarLogin);
+  formReserva.addEventListener('submit', manejarReserva);
+
   document.getElementById('btn-logout-personal').addEventListener('click', cerrarSesionPersonal);
   document.getElementById('btn-logout-cliente').addEventListener('click', cerrarSesionPersonal);
   document.getElementById('welcome-continue').addEventListener('click', cerrarBienvenida);
+
+  document.getElementById('confirm-reserva-si').addEventListener('click', confirmarYCrearReserva);
+  document.getElementById('confirm-reserva-no').addEventListener('click', function () {
+    document.getElementById('confirm-reserva-overlay').classList.add('hidden');
+    reservaEnRevision = null;
+  });
+
+  document.getElementById('reserva-overlay-continue').addEventListener('click', function () {
+    document.getElementById('reserva-overlay').classList.add('hidden');
+  });
+
+  document.getElementById('cancelar-reserva-si').addEventListener('click', confirmarCancelacion);
+  document.getElementById('cancelar-reserva-no').addEventListener('click', function () {
+    document.getElementById('cancelar-reserva-overlay').classList.add('hidden');
+    reservaParaCancelar = null;
+  });
+
+  document.getElementById('panel-tbody').addEventListener('click', function (e) {
+    const boton = e.target.closest('[data-codigo]');
+    if (boton) abrirConfirmacionCancelacion(boton.dataset.codigo);
+  });
+
+  document.getElementById('mis-reservas-tbody').addEventListener('click', function (e) {
+    const boton = e.target.closest('[data-codigo]');
+    if (boton) abrirConfirmacionCancelacion(boton.dataset.codigo);
+  });
+
   document.getElementById('form-opinion').addEventListener('submit', manejarOpinion);
   document.getElementById('reviews-prev').addEventListener('click', function () {
     desplazarOpiniones(-1);
@@ -22,7 +57,22 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('reviews-container').addEventListener('scroll', actualizarLimitesCarrusel);
   actualizarLimitesCarrusel();
 
-  // Limpia los mensajes de error/éxito cada vez que se abre el modal de login/registro
+  if (inputFechaIn && inputFechaOut) {
+    const hoy = new Date();
+    const hoyStr = hoy.toISOString().split('T')[0];
+
+    inputFechaIn.min = hoyStr;
+    inputFechaOut.min = hoyStr;
+
+    inputFechaIn.addEventListener('change', function () {
+      inputFechaOut.min = this.value || hoyStr;
+
+      if (inputFechaOut.value && inputFechaOut.value < this.value) {
+        inputFechaOut.value = '';
+      }
+    });
+  }
+
   document.getElementById('modal-toggle').addEventListener('change', function (e) {
     if (e.target.checked) {
       limpiarMensajes();
@@ -30,8 +80,276 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   restaurarSesion();
+  actualizarBotonOpinion();
 
 });
+
+// ===========================
+// RESERVA — confirmación previa (RF06) + creación (T05)
+// ===========================
+
+function obtenerTextoOpcion(selectEl) {
+  const opcion = selectEl.options[selectEl.selectedIndex];
+  return opcion ? opcion.textContent : '';
+}
+
+function filaResumen(etiqueta, valor) {
+  return '<div class="reserva-resumen-row"><span>' + etiqueta + '</span><span>' + valor + '</span></div>';
+}
+
+function precargarDatosReserva(usuarioActual) {
+  if (!usuarioActual || usuarioActual.rol !== 'cliente') return;
+
+  const campoNombre = document.getElementById('reserva-nombre');
+  const campoApellido = document.getElementById('reserva-apellido');
+  const campoCorreo = document.getElementById('reserva-correo');
+  const campoTelefono = document.getElementById('reserva-telefono');
+  const campoEdad = document.getElementById('reserva-edad');
+
+  if (!campoNombre || !campoApellido || !campoCorreo || !campoTelefono || !campoEdad) return;
+
+  const partesNombre = (usuarioActual.nombre || '').trim().split(' ');
+  campoNombre.value = partesNombre[0] || '';
+  campoApellido.value = partesNombre.slice(1).join(' ') || '';
+  campoCorreo.value = usuarioActual.email || '';
+  campoTelefono.value = usuarioActual.telefono || '';
+  campoEdad.value = usuarioActual.edad || '';
+}
+
+function leerDatosFormularioReserva() {
+  const selectTramo = document.getElementById('tramo-traslado');
+
+  return {
+    nombre: document.getElementById('reserva-nombre').value,
+    apellido: document.getElementById('reserva-apellido').value,
+    correo: document.getElementById('reserva-correo').value,
+    telefono: document.getElementById('reserva-telefono').value,
+    edad: document.getElementById('reserva-edad').value,
+    huespedes: document.getElementById('reserva-huespedes').value,
+    numeroTarjeta: document.getElementById('reserva-numero-tarjeta').value,
+    fechaIngreso: document.getElementById('reserva-fecha-in').value,
+    fechaSalida: document.getElementById('reserva-fecha-out').value,
+    habitacionId: document.getElementById('reserva-tipo-habitacion').value,
+    tipoCama: document.getElementById('reserva-tipo-cama').value,
+    desayuno: document.getElementById('chk-desayuno').checked,
+    estacionamiento: document.getElementById('chk-estacionamiento').checked,
+    traslado: document.getElementById('chk-traslado').checked,
+    tramoTraslado: selectTramo.value,
+    tramoTrasladoLabel: obtenerTextoOpcion(selectTramo),
+    early: document.getElementById('chk-early').checked,
+    late: document.getElementById('chk-late').checked,
+    cuna: document.getElementById('chk-cuna').checked,
+    comentarios: document.getElementById('reserva-comentarios').value
+  };
+}
+
+function manejarReserva(evento) {
+  evento.preventDefault();
+
+  const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
+
+  if (!usuarioActual || usuarioActual.rol !== 'cliente') {
+    mostrarTarjetaMensaje('Iniciá sesión', 'Necesitás iniciar sesión como cliente para poder reservar.', 'error');
+    return;
+  }
+
+  const datos = leerDatosFormularioReserva();
+  const validacion = validarDatosReserva(datos, obtenerReservas());
+
+  if (!validacion.valido) {
+    mostrarMensaje('reserva-message', validacion.mensaje, 'error');
+    return;
+  }
+
+  mostrarMensaje('reserva-message', '', '');
+
+  const costo = calcularCostoReserva(datos, validacion.habitacion, validacion.noches);
+  reservaEnRevision = { datos: datos, usuarioActual: usuarioActual };
+
+  const filasServicios = costo.servicios.map(function (s) {
+    return filaResumen(s.nombre + ' (' + s.detalle + ')', 'USD ' + s.monto);
+  }).join('');
+
+  document.getElementById('confirm-resumen-detalle').innerHTML =
+    filaResumen('Habitación', validacion.habitacion.nombre) +
+    filaResumen('Noches', String(validacion.noches)) +
+    filasServicios +
+    '<div class="reserva-resumen-row total"><span>Total</span><span>USD ' + costo.total + '</span></div>';
+
+  document.getElementById('confirm-reserva-overlay').classList.remove('hidden');
+}
+
+function confirmarYCrearReserva() {
+  document.getElementById('confirm-reserva-overlay').classList.add('hidden');
+
+  if (!reservaEnRevision) return;
+
+  const resultado = crearReserva(reservaEnRevision.datos, reservaEnRevision.usuarioActual);
+  reservaEnRevision = null;
+
+  if (!resultado.ok) {
+    mostrarTarjetaMensaje('No se pudo reservar', resultado.mensaje, 'error');
+    return;
+  }
+
+  mostrarResumenReserva(resultado.reserva);
+  document.getElementById('form-reserva').reset();
+  precargarDatosReserva(JSON.parse(localStorage.getItem('usuarioActual')));
+
+  actualizarBotonOpinion();
+  renderMisReservas();
+}
+
+function mostrarResumenReserva(reserva) {
+  const filasServicios = reserva.servicios.map(function (s) {
+    return filaResumen(s.nombre + ' (' + s.detalle + ')', 'USD ' + s.monto);
+  }).join('');
+
+  document.getElementById('reserva-resumen-detalle').innerHTML =
+    filaResumen('Código', reserva.codigo) +
+    filaResumen('Habitación', reserva.habitacionNombre) +
+    filaResumen('Huéspedes', String(reserva.huespedes)) +
+    filaResumen('Ingreso', reserva.fechaIngreso) +
+    filaResumen('Salida', reserva.fechaSalida) +
+    filaResumen('Noches', String(reserva.noches)) +
+    filasServicios +
+    '<div class="reserva-resumen-row total"><span>Total</span><span>USD ' + reserva.total + '</span></div>';
+
+  document.getElementById('reserva-overlay').classList.remove('hidden');
+}
+
+// ===========================
+// CANCELACIÓN — compartida entre panel admin y "Mis reservas" (T06)
+// ===========================
+
+function abrirConfirmacionCancelacion(codigo) {
+  const reserva = obtenerReservas().find(function (r) { return r.codigo === codigo; });
+  if (!reserva) return;
+
+  const cargo = calcularCargoCancelacion(reserva);
+  reservaParaCancelar = codigo;
+
+  document.getElementById('cancelar-resumen-detalle').innerHTML =
+    filaResumen('Habitación', reserva.habitacionNombre) +
+    filaResumen('Días de anticipación', String(cargo.diasAnticipacion)) +
+    filaResumen('Cargo aplicado', (cargo.porcentaje * 100) + '% (USD ' + cargo.monto + ')');
+
+  document.getElementById('cancelar-reserva-overlay').classList.remove('hidden');
+}
+
+function confirmarCancelacion() {
+  document.getElementById('cancelar-reserva-overlay').classList.add('hidden');
+
+  if (!reservaParaCancelar) return;
+
+  const resultado = cancelarReserva(reservaParaCancelar);
+  reservaParaCancelar = null;
+
+  if (!resultado.ok) {
+    mostrarTarjetaMensaje('No se pudo cancelar', resultado.mensaje, 'error');
+    return;
+  }
+
+  renderPanelPersonal();
+  renderMisReservas();
+  actualizarBotonOpinion();
+
+  mostrarTarjetaMensaje(
+    'Reserva cancelada',
+    'Se aplicó un cargo del ' + (resultado.cargo.porcentaje * 100) + '% (USD ' + resultado.cargo.monto + ').',
+    'success'
+  );
+}
+
+// ===========================
+// LISTADOS — panel de personal (T07) y "Mis reservas" (T06, cliente)
+// ===========================
+
+function formatearServicios(servicios) {
+  if (!servicios || servicios.length === 0) return '—';
+  return servicios.map(function (s) { return s.nombre; }).join(', ');
+}
+
+function renderPanelPersonal() {
+  const tbody = document.getElementById('panel-tbody');
+  const tabla = document.getElementById('tabla-reservas-personal');
+  const vacio = document.getElementById('panel-empty-msg');
+  if (!tbody) return;
+
+  const reservas = obtenerReservas();
+
+  if (reservas.length === 0) {
+    tbody.innerHTML = '';
+    tabla.classList.add('hidden');
+    vacio.classList.remove('hidden');
+    return;
+  }
+
+  tabla.classList.remove('hidden');
+  vacio.classList.add('hidden');
+
+  tbody.innerHTML = reservas.map(function (reserva) {
+    const estadoClase = reserva.estado === ESTADO_CANCELADA ? 'cancelada' : 'activa';
+    const accion = reserva.estado === ESTADO_ACTIVA
+      ? '<button type="button" class="btn-login btn-cancelar-fila" data-codigo="' + reserva.codigo + '">Cancelar</button>'
+      : '—';
+
+    return (
+      '<tr>' +
+        '<td><span class="estado-badge ' + estadoClase + '">' + reserva.estado + '</span></td>' +
+        '<td>' + reserva.nombre + ' ' + reserva.apellido + '</td>' +
+        '<td>' + reserva.telefono + '</td>' +
+        '<td>' + reserva.huespedes + '</td>' +
+        '<td>' + reserva.fechaIngreso + '</td>' +
+        '<td>' + reserva.fechaSalida + '</td>' +
+        '<td>' + formatearServicios(reserva.servicios) + '</td>' +
+        '<td>' + (reserva.comentarios || '—') + '</td>' +
+        '<td>' + accion + '</td>' +
+      '</tr>'
+    );
+  }).join('');
+}
+
+function renderMisReservas() {
+  const tbody = document.getElementById('mis-reservas-tbody');
+  const tabla = document.getElementById('tabla-mis-reservas');
+  const vacio = document.getElementById('mis-reservas-empty');
+  if (!tbody) return;
+
+  const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
+  if (!usuarioActual || usuarioActual.rol !== 'cliente') return;
+
+  const reservas = obtenerReservasDeCliente(usuarioActual.email);
+
+  if (reservas.length === 0) {
+    tbody.innerHTML = '';
+    tabla.classList.add('hidden');
+    vacio.classList.remove('hidden');
+    return;
+  }
+
+  tabla.classList.remove('hidden');
+  vacio.classList.add('hidden');
+
+  tbody.innerHTML = reservas.map(function (reserva) {
+    const estadoClase = reserva.estado === ESTADO_CANCELADA ? 'cancelada' : 'activa';
+    const accion = reserva.estado === ESTADO_ACTIVA
+      ? '<button type="button" class="btn-login btn-cancelar-fila" data-codigo="' + reserva.codigo + '">Cancelar</button>'
+      : '—';
+
+    return (
+      '<tr>' +
+        '<td>' + reserva.codigo + '</td>' +
+        '<td>' + reserva.habitacionNombre + '</td>' +
+        '<td>' + reserva.fechaIngreso + '</td>' +
+        '<td>' + reserva.fechaSalida + '</td>' +
+        '<td>USD ' + reserva.total + '</td>' +
+        '<td><span class="estado-badge ' + estadoClase + '">' + reserva.estado + '</span></td>' +
+        '<td>' + accion + '</td>' +
+      '</tr>'
+    );
+  }).join('');
+}
 
 // ===========================
 // CATÁLOGO (T02)
@@ -84,6 +402,10 @@ function renderServicios() {
   }).join('');
 }
 
+// ===========================
+// OPINIONES (T08)
+// ===========================
+
 function renderOpiniones() {
   const contenedor = document.getElementById('reviews-container');
   if (!contenedor) return;
@@ -110,7 +432,7 @@ function desplazarOpiniones(direccion) {
   const tarjeta = contenedor.querySelector('.review-card');
   if (!tarjeta) return;
 
-  const ancho = tarjeta.getBoundingClientRect().width + 24; // 24px = gap de 1.5rem
+  const ancho = tarjeta.getBoundingClientRect().width + 24;
   contenedor.scrollBy({ left: direccion * ancho, behavior: 'smooth' });
 }
 
@@ -124,6 +446,16 @@ function actualizarLimitesCarrusel() {
 
   carrusel.classList.toggle('at-start', alInicio);
   carrusel.classList.toggle('at-end', alFinal);
+}
+
+function actualizarBotonOpinion() {
+  const boton = document.getElementById('reviews-cta');
+  if (!boton) return;
+
+  const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
+  const puedeOpinar = usuarioActual && usuarioActual.rol === 'cliente' && clientePuedeOpinar(usuarioActual.email);
+
+  boton.classList.toggle('hidden', !puedeOpinar);
 }
 
 function manejarOpinion(evento) {
@@ -182,17 +514,22 @@ function guardarUsuarios(usuarios) {
 
 function mostrarMensaje(idMensaje, texto, tipo) {
   const el = document.getElementById(idMensaje);
+  if (!el) return;
   el.textContent = texto;
-  el.className = 'form-message ' + tipo;
+  el.className = 'form-message' + (tipo ? ' ' + tipo : '');
 }
 
 function limpiarMensajes() {
   const login = document.getElementById('login-message');
   const register = document.getElementById('register-message');
-  login.textContent = '';
-  login.className = 'form-message';
-  register.textContent = '';
-  register.className = 'form-message';
+  if (login) {
+    login.textContent = '';
+    login.className = 'form-message';
+  }
+  if (register) {
+    register.textContent = '';
+    register.className = 'form-message';
+  }
 }
 
 function manejarRegistro(evento) {
@@ -242,13 +579,8 @@ function manejarLogin(evento) {
     }));
 
     cerrarModalLogin();
-
-    mostrarTarjetaMensaje(
-      'Bienvenido',
-      'Accediste al panel de administración.',
-      'success'
-    );
-
+    mostrarTarjetaMensaje('Bienvenido', 'Accediste al panel de administración.', 'success');
+    actualizarBotonOpinion();
     return;
   }
 
@@ -257,11 +589,7 @@ function manejarLogin(evento) {
   const resultado = iniciarSesionCliente(email, password, usuarios);
 
   if (!resultado.ok) {
-    mostrarTarjetaMensaje(
-      'Acceso denegado',
-      'Correo o contraseña incorrectos. Intentá nuevamente.',
-      'error'
-    );
+    mostrarTarjetaMensaje('Acceso denegado', 'Correo o contraseña incorrectos. Intentá nuevamente.', 'error');
     return;
   }
 
@@ -269,11 +597,9 @@ function manejarLogin(evento) {
   localStorage.setItem('usuarioActual', JSON.stringify(resultado.cliente));
   cerrarModalLogin();
 
-  mostrarTarjetaMensaje(
-    'Bienvenido',
-    'Hola ' + resultado.cliente.nombre + '.',
-    'success'
-  );
+  mostrarTarjetaMensaje('Bienvenido', 'Hola ' + resultado.cliente.nombre + '.', 'success');
+  actualizarBotonOpinion();
+  precargarDatosReserva(resultado.cliente);
 }
 
 function cerrarModalLogin() {
@@ -313,11 +639,15 @@ function actualizarNavSegunSesion(usuarioActual) {
   if (usuarioActual.rol === 'admin') {
     document.getElementById('sitio-publico').style.display = 'none';
     document.getElementById('panel-personal').classList.remove('hidden');
+    renderPanelPersonal();
   } else {
     document.getElementById('btn-login-nav').style.display = 'none';
     document.getElementById('usuario-nav').style.display = 'flex';
     document.getElementById('nombre-usuario').textContent =
       'Hola, ' + usuarioActual.nombre + ' 👋';
+    document.getElementById('nav-mis-reservas').classList.remove('hidden');
+    document.getElementById('mis-reservas').classList.remove('hidden');
+    renderMisReservas();
   }
 }
 
@@ -329,8 +659,11 @@ function cerrarSesionPersonal() {
 
   document.getElementById('btn-login-nav').style.display = 'inline-block';
   document.getElementById('usuario-nav').style.display = 'none';
+  document.getElementById('nav-mis-reservas').classList.add('hidden');
+  document.getElementById('mis-reservas').classList.add('hidden');
 
   limpiarMensajes();
+  actualizarBotonOpinion();
 }
 
 function restaurarSesion() {
@@ -341,4 +674,13 @@ function restaurarSesion() {
   }
 
   actualizarNavSegunSesion(usuarioActual);
+  precargarDatosReserva(usuarioActual);
+}
+
+if (typeof module !== "undefined") {
+  module.exports = {
+    obtenerTextoOpcion,
+    filaResumen,
+    formatearServicios
+  };
 }

@@ -17,6 +17,45 @@
 
 <body>
 
+<!-- ===== OVERLAYS GLOBALES ===== -->
+<!-- Van fuera de #sitio-publico a propósito: ese contenedor se oculta -->
+<!-- por completo cuando el panel de personal está activo, y estos -->
+<!-- carteles (mensajes y confirmación de cancelación) los usan ambas vistas. -->
+
+<div class="welcome-overlay hidden" id="welcome-overlay">
+  <div class="welcome-box">
+
+    <div class="welcome-icon success" id="welcome-icon">
+      <i class="fa-solid fa-check"></i>
+    </div>
+
+    <h2 id="welcome-title">Mensaje</h2>
+
+    <p id="welcome-text"></p>
+
+    <button
+      type="button"
+      class="welcome-continue"
+      id="welcome-continue">
+      Aceptar
+    </button>
+
+  </div>
+</div>
+
+<div class="welcome-overlay hidden" id="cancelar-reserva-overlay">
+  <div class="welcome-box reserva-box">
+    <div class="welcome-icon error"><i class="fa-solid fa-triangle-exclamation"></i></div>
+    <h2>¿Cancelar esta reserva?</h2>
+    <p>Esta acción no se puede deshacer. Según la política de cancelación, se aplicará el siguiente cargo:</p>
+    <div class="reserva-resumen" id="cancelar-resumen-detalle">
+      <!-- Se genera dinámicamente -->
+    </div>
+    <button type="button" class="welcome-continue btn-danger" id="cancelar-reserva-si">Sí, cancelar reserva</button>
+    <button type="button" class="btn-login btn-full" id="cancelar-reserva-no">Volver</button>
+  </div>
+</div>
+
 <div id="sitio-publico">
 
 <input type="checkbox" id="modal-toggle" class="modal-toggle">
@@ -45,6 +84,7 @@
           <a href="#servicios">Servicios</a>
           <a href="#opiniones">Opiniones</a>
           <a href="#contacto">Contacto</a>
+          <a href="#mis-reservas" id="nav-mis-reservas" class="hidden">Mis reservas</a>
         </nav>
 
         <div class="nav-actions">
@@ -101,28 +141,6 @@
         <p class="form-message" id="register-message"></p>
         <button type="submit">Registrarme</button>
       </form>
-    </div>
-  </div>
-
-  <!-- ===== TARJETA DE MENSAJES ===== -->
-  <div class="welcome-overlay hidden" id="welcome-overlay">
-    <div class="welcome-box">
-
-      <div class="welcome-icon success" id="welcome-icon">
-        <i class="fa-solid fa-check"></i>
-      </div>
-
-      <h2 id="welcome-title">Mensaje</h2>
-
-      <p id="welcome-text"></p>
-
-      <button
-        type="button"
-        class="welcome-continue"
-        id="welcome-continue">
-        Aceptar
-      </button>
-
     </div>
   </div>
 
@@ -211,6 +229,7 @@
         <div class="gallery-item">
           <img src="https://images.pexels.com/photos/4716814/pexels-photo-4716814.jpeg?auto=compress&cs=tinysrgb&h=650&w=940" alt="Gimnasio del hotel">
         </div>
+        
       </div>
     </section>
 
@@ -264,106 +283,181 @@
         <div class="line"></div>
       </div>
 
-      <div class="reserve-card">
-        <form class="reserve-form" id="form-reserva">
+<div class="reserve-card">
+  <form class="reserve-form" id="form-reserva">
 
-          <div class="form-group">
-            <label for="reserva-nombre">Nombre y apellido</label>
-            <input type="text" id="reserva-nombre" name="reserva-nombre" placeholder="Juan Pérez">
+    <div class="form-group">
+      <label for="reserva-nombre">Nombre</label>
+      <input type="text" id="reserva-nombre" name="reserva-nombre" placeholder="Juan">
+    </div>
+
+    <div class="form-group">
+      <label for="reserva-apellido">Apellido</label>
+      <input type="text" id="reserva-apellido" name="reserva-apellido" placeholder="Pérez">
+    </div>
+
+    <div class="form-group">
+      <label for="reserva-correo">Correo electrónico</label>
+      <input type="email" id="reserva-correo" name="reserva-correo" placeholder="juan@correo.com">
+    </div>
+
+    <div class="form-group">
+      <label for="reserva-telefono">Teléfono</label>
+      <input type="tel" id="reserva-telefono" name="reserva-telefono" placeholder="099 123 456">
+    </div>
+
+    <div class="form-group">
+      <label for="reserva-edad">Edad</label>
+      <input type="number" id="reserva-edad" name="reserva-edad" placeholder="30" min="0">
+    </div>
+
+    <div class="form-group">
+      <label for="reserva-huespedes">Huéspedes</label>
+      <input type="number" id="reserva-huespedes" name="reserva-huespedes" placeholder="1" min="1" max="3">
+    </div>
+
+    <div class="form-group">
+      <label for="reserva-numero-tarjeta">Número de tarjeta</label>
+      <input type="text" id="reserva-numero-tarjeta" name="reserva-numero-tarjeta" placeholder="•••• •••• •••• ••••">
+    </div>
+
+    <div class="form-group">
+      <label for="reserva-fecha-in">Fecha de ingreso</label>
+      <input type="date" id="reserva-fecha-in" name="reserva-fecha-in" required>
+    </div>
+
+    <div class="form-group">
+      <label for="reserva-fecha-out">Fecha de salida</label>
+      <input type="date" id="reserva-fecha-out" name="reserva-fecha-out" required>
+    </div>
+
+    <div class="form-group">
+      <label for="reserva-tipo-habitacion">Tipo de habitación</label>
+      <select id="reserva-tipo-habitacion" name="reserva-tipo-habitacion">
+        <option value="">Elegir opción</option>
+        <option value="suite-junior">Suite Junior</option>
+        <option value="business">Business</option>
+        <option value="simple">Simple</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="reserva-tipo-cama">Tipo de cama</label>
+      <select id="reserva-tipo-cama" name="reserva-tipo-cama">
+        <option value="">Elegir opción</option>
+        <option value="simple">Simple</option>
+        <option value="doble">Doble</option>
+      </select>
+    </div>
+
+    <div class="services-header full-row">Servicios adicionales</div>
+
+    <div class="checkbox-group full-row">
+      <label>
+        <input type="checkbox" id="chk-desayuno" name="servicios-desayuno">
+        Desayuno
+      </label>
+
+      <label>
+        <input type="checkbox" id="chk-estacionamiento" name="servicios-estacionamiento">
+        Estacionamiento
+      </label>
+
+      <label>
+        <input type="checkbox" id="chk-traslado" name="servicios-traslado">
+        Traslado Aeropuerto
+      </label>
+
+      <select id="tramo-traslado" name="tramo-traslado" class="tramo-select">
+        <option value="">Tramo</option>
+        <option value="ida">Solo ida</option>
+        <option value="vuelta">Solo vuelta</option>
+        <option value="ambos">Ida y vuelta</option>
+      </select>
+
+      <label>
+        <input type="checkbox" id="chk-early" name="servicios-early-checkin">
+        Early Check-in
+      </label>
+
+      <label>
+        <input type="checkbox" id="chk-late" name="servicios-late-checkout">
+        Late Check-out
+      </label>
+
+      <label>
+        <input type="checkbox" id="chk-cuna" name="servicios-cuna">
+        Cuna para bebé (costo a confirmar)
+      </label>
+    </div>
+
+    <div class="form-group full-row">
+      <label for="reserva-comentarios">Comentarios adicionales</label>
+      <textarea id="reserva-comentarios" name="reserva-comentarios" rows="4" placeholder="Contanos si necesitás algo en particular..."></textarea>
+    </div>
+
+    <p class="form-message" id="reserva-message"></p>
+
+    <button type="submit" class="reserve-submit full-row">
+      Confirmar Reserva
+    </button>
+
+  </form>
+</div>
+
+<!-- ===== CONFIRMACIÓN PREVIA A RESERVAR ===== -->
+<div class="welcome-overlay hidden" id="confirm-reserva-overlay">
+  <div class="welcome-box reserva-box">
+    <div class="welcome-icon success"><i class="fa-solid fa-circle-question"></i></div>
+    <h2>¿Confirmás tu reserva?</h2>
+    <p>Revisá los datos antes de continuar. Una vez confirmada, la reserva queda registrada.</p>
+    <div class="reserva-resumen" id="confirm-resumen-detalle">
+      <!-- Se genera dinámicamente -->
+    </div>
+    <button type="button" class="welcome-continue" id="confirm-reserva-si">Sí, confirmar reserva</button>
+    <button type="button" class="btn-login btn-full" id="confirm-reserva-no">Volver y revisar</button>
+  </div>
+</div>
+
+<div class="welcome-overlay hidden" id="reserva-overlay">
+        <div class="welcome-box reserva-box">
+          <div class="welcome-icon success"><i class="fa-solid fa-check"></i></div>
+          <h2>¡Reserva confirmada!</h2>
+          <p>Estos son los datos de tu estadía:</p>
+          <div class="reserva-resumen" id="reserva-resumen-detalle">
+            <!-- Se genera dinámicamente -->
           </div>
+          <button type="button" class="welcome-continue" id="reserva-overlay-continue">Aceptar</button>
+        </div>
+      </div>
+    </section>
 
-          <div class="form-group">
-            <label for="reserva-telefono">Teléfono</label>
-            <input type="tel" id="reserva-telefono" name="reserva-telefono" placeholder="+598 99 123 456">
-          </div>
+    <!-- ===== MIS RESERVAS (cliente) ===== -->
+    <section class="reserve-section hidden" id="mis-reservas">
+      <div class="section-header">
+        <h2>Mis reservas</h2>
+        <p>Consultá el estado de tus reservas o cancelalas si lo necesitás.</p>
+        <div class="line"></div>
+      </div>
 
-          <div class="form-group">
-            <label for="reserva-huespedes">Huéspedes</label>
-            <input type="number" id="reserva-huespedes" name="reserva-huespedes" placeholder="1" min="1" max="3">
-          </div>
-
-          <div class="form-group">
-            <label for="reserva-medio-pago">Medio de pago</label>
-            <input type="text" id="reserva-medio-pago" name="reserva-medio-pago" placeholder="Tarjeta de crédito">
-          </div>
-
-          <div class="form-group">
-            <label for="reserva-fecha-in">Fecha de ingreso</label>
-            <input type="date" id="reserva-fecha-in" name="reserva-fecha-in">
-          </div>
-
-          <div class="form-group">
-            <label for="reserva-fecha-out">Fecha de salida</label>
-            <input type="date" id="reserva-fecha-out" name="reserva-fecha-out">
-          </div>
-
-          <div class="form-group">
-            <label for="reserva-tipo-habitacion">Tipo de habitación</label>
-            <select id="reserva-tipo-habitacion" name="reserva-tipo-habitacion">
-              <option value="">Elegir opción</option>
-              <option value="suite-junior">Suite Junior</option>
-              <option value="business">Business</option>
-              <option value="simple">Simple</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="reserva-tipo-cama">Tipo de cama</label>
-            <select id="reserva-tipo-cama" name="reserva-tipo-cama">
-              <option value="">Elegir opción</option>
-              <option value="simple">Simple</option>
-              <option value="doble">Doble</option>
-            </select>
-          </div>
-
-          <div class="services-header full-row">Servicios adicionales</div>
-
-          <div class="checkbox-group full-row">
-
-            <label>
-              <input type="checkbox" id="chk-desayuno" name="servicios-desayuno">
-              Desayuno
-            </label>
-
-            <label>
-              <input type="checkbox" id="chk-estacionamiento" name="servicios-estacionamiento">
-              Estacionamiento
-            </label>
-
-            <label>
-              <input type="checkbox" id="chk-traslado" name="servicios-traslado">
-              Traslado Aeropuerto
-            </label>
-
-            <select id="tramo-traslado" name="tramo-traslado" class="tramo-select">
-              <option value="">Tramo</option>
-              <option value="ida">Solo ida</option>
-              <option value="vuelta">Solo vuelta</option>
-              <option value="ambos">Ida y vuelta</option>
-            </select>
-
-            <label>
-              <input type="checkbox" id="chk-early" name="servicios-early-checkin">
-              Early Check-in
-            </label>
-
-            <label>
-              <input type="checkbox" id="chk-late" name="servicios-late-checkout">
-              Late Check-out
-            </label>
-
-          </div>
-
-          <div class="form-group full-row">
-            <label for="reserva-comentarios">Comentarios adicionales</label>
-            <textarea id="reserva-comentarios" name="reserva-comentarios" rows="4" placeholder="Contanos si necesitás algo en particular..."></textarea>
-          </div>
-
-          <button type="submit" class="reserve-submit full-row">
-            Confirmar Reserva
-          </button>
-
-        </form>
+      <div class="card">
+        <div class="panel-table-wrapper">
+          <table class="panel-table hidden" id="tabla-mis-reservas">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Habitación</th>
+                <th>Ingreso</th>
+                <th>Salida</th>
+                <th>Total</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="mis-reservas-tbody"></tbody>
+          </table>
+        </div>
+        <p class="panel-empty" id="mis-reservas-empty">Todavía no tenés reservas registradas.</p>
       </div>
     </section>
 
@@ -447,7 +541,7 @@
         </button>
       </div>
 
-      <div class="reviews-cta">
+<div class="reviews-cta hidden" id="reviews-cta">
         <label for="opinion-toggle" class="btn-primary">
           <i class="fa-solid fa-star"></i> Dejar una opinión
         </label>
@@ -517,7 +611,21 @@
             <a href="#reserva">Reservar</a>
           </div>
         </div>
-
+<div class="footer-col">
+          <h4>Contacto</h4>
+          <div class="footer-contact-item">
+            <i class="fa-solid fa-location-dot"></i>
+            Plaza Independencia, Montevideo, Uruguay
+          </div>
+          <div class="footer-contact-item">
+            <i class="fa-solid fa-phone"></i>
+            +598 2900 0000
+          </div>
+          <div class="footer-contact-item">
+            <i class="fa-solid fa-envelope"></i>
+            info@hotelgaviotas.com.uy
+          </div>
+        </div>
       </div>
 
       <div class="footer-bottom">
@@ -552,7 +660,7 @@
           </tr>
         </thead>
         <tbody id="panel-tbody">
-          <!-- Se completa cuando esté la gestión de reservas (T05) -->
+          <!-- Se completa dinámicamente desde app.js -->
         </tbody>
       </table>
     </div>

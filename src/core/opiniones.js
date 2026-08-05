@@ -4,9 +4,8 @@
 // Este módulo administra las opiniones de los clientes.
 //
 // Por el momento utiliza un arreglo en memoria con datos de prueba.
-// Cuando la T05 (Reservas) esté integrada, se validará que el cliente
-// tenga al menos una reserva registrada antes de permitir publicar
-// una nueva opinión.
+// La validación de "el cliente tiene al menos una reserva registrada"
+// se apoya en T05 (obtenerReservasDeCliente).
 
 // ===========================
 // ARRAY DE OPINIONES
@@ -42,7 +41,6 @@ const OPINIONES = [
 // ===========================
 // OBTENER TODAS LAS OPINIONES
 // ===========================
-// Devuelve el arreglo completo de opiniones.
 
 function obtenerOpiniones() {
   return OPINIONES;
@@ -51,14 +49,7 @@ function obtenerOpiniones() {
 // ===========================
 // AGREGAR UNA OPINIÓN
 // ===========================
-// Recibe un objeto opinión y lo agrega al arreglo.
-//
-// opinion = {
-//    usuarioId,
-//    nombre,
-//    comentario,
-//    estrellas
-// }
+// opinion = { usuarioId, nombre, comentario, estrellas }
 
 function agregarOpinion(opinion) {
   OPINIONES.push(opinion);
@@ -67,18 +58,9 @@ function agregarOpinion(opinion) {
 // ===========================
 // VALIDAR SI UN CLIENTE PUEDE OPINAR
 // ===========================
-//
-// TEMPORAL:
-//
-// Mientras la T05 no esté terminada,
-// se devuelve true para permitir las pruebas.
-//
-// Luego esta función deberá consultar el
-// arreglo de reservas y verificar que el
-// usuario tenga al menos una reserva.
 
-function clientePuedeOpinar(usuarioId) {
-  return true;
+function clientePuedeOpinar(email) {
+  return obtenerReservasDeCliente(email).length > 0;
 }
 
 // ===========================
@@ -108,5 +90,17 @@ function validarOpinion(datos) {
   return {
     valido: errores.length === 0,
     errores: errores
+  };
+}
+/*
+  Este bloque SOLO se ejecuta en Jest (Node).
+  En el navegador se ignora.
+*/
+if (typeof module !== "undefined") {
+  module.exports = {
+    obtenerOpiniones,
+    agregarOpinion,
+    clientePuedeOpinar,
+    validarOpinion
   };
 }

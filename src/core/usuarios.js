@@ -74,3 +74,15 @@ function iniciarSesionCliente(email, password, clientes) {
     cliente: cliente
   };
 }
+/*
+  Este bloque SOLO se ejecuta en Jest (Node).
+  En el navegador se ignora.
+*/
+if (typeof module !== "undefined") {
+  module.exports = {
+    esCredencialAdmin,
+    validarDatosRegistro,
+    buscarClientePorEmail,
+    iniciarSesionCliente
+  };
+}
