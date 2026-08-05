@@ -9,143 +9,143 @@ let reservaParaCancelar = null;
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
 
-  renderHabitaciones();
-  renderServicios();
-  renderOpiniones();
-  inicializarCalificacion();
+    renderHabitaciones();
+    renderServicios();
+    renderOpiniones();
+    inicializarCalificacion();
 
-  const formRegister = document.getElementById('form-register');
-  const formLogin = document.getElementById('form-login');
-  const formReserva = document.getElementById('form-reserva');
-  const inputFechaIn = document.getElementById('reserva-fecha-in');
-  const inputFechaOut = document.getElementById('reserva-fecha-out');
+    const formRegister = document.getElementById('form-register');
+    const formLogin = document.getElementById('form-login');
+    const formReserva = document.getElementById('form-reserva');
+    const inputFechaIn = document.getElementById('reserva-fecha-in');
+    const inputFechaOut = document.getElementById('reserva-fecha-out');
 
-  formRegister.addEventListener('submit', manejarRegistro);
-  formLogin.addEventListener('submit', manejarLogin);
-  formReserva.addEventListener('submit', manejarReserva);
+    formRegister.addEventListener('submit', manejarRegistro);
+    formLogin.addEventListener('submit', manejarLogin);
+    formReserva.addEventListener('submit', manejarReserva);
 
-  document.getElementById('btn-logout-personal').addEventListener('click', cerrarSesionPersonal);
-  document.getElementById('btn-logout-cliente').addEventListener('click', cerrarSesionPersonal);
-  document.getElementById('welcome-continue').addEventListener('click', cerrarBienvenida);
+    document.getElementById('btn-logout-personal').addEventListener('click', cerrarSesionPersonal);
+    document.getElementById('btn-logout-cliente').addEventListener('click', cerrarSesionPersonal);
+    document.getElementById('welcome-continue').addEventListener('click', cerrarBienvenida);
 
-  document.getElementById('confirm-reserva-si').addEventListener('click', confirmarYCrearReserva);
-  document.getElementById('confirm-reserva-no').addEventListener('click', function () {
-    document.getElementById('confirm-reserva-overlay').classList.add('hidden');
-    reservaEnRevision = null;
-  });
-
-  document.getElementById('reserva-overlay-continue').addEventListener('click', function () {
-    document.getElementById('reserva-overlay').classList.add('hidden');
-  });
-
-  document.getElementById('cancelar-reserva-si').addEventListener('click', confirmarCancelacion);
-  document.getElementById('cancelar-reserva-no').addEventListener('click', function () {
-    document.getElementById('cancelar-reserva-overlay').classList.add('hidden');
-    reservaParaCancelar = null;
-  });
-
-  document.getElementById('panel-tbody').addEventListener('click', function (e) {
-    const boton = e.target.closest('[data-codigo]');
-    if (boton) abrirConfirmacionCancelacion(boton.dataset.codigo);
-  });
-
-  document.getElementById('mis-reservas-tbody').addEventListener('click', function (e) {
-    const boton = e.target.closest('[data-codigo]');
-    if (boton) abrirConfirmacionCancelacion(boton.dataset.codigo);
-  });
-
-  document.getElementById('form-opinion').addEventListener('submit', manejarOpinion);
-  document.getElementById('reviews-prev').addEventListener('click', function () {
-    desplazarOpiniones(-1);
-  });
-  document.getElementById('reviews-next').addEventListener('click', function () {
-    desplazarOpiniones(1);
-  });
-  document.getElementById('reviews-container').addEventListener('scroll', actualizarLimitesCarrusel);
-  actualizarLimitesCarrusel();
-
-  if (inputFechaIn && inputFechaOut) {
-    const hoy = new Date();
-    const hoyStr = hoy.toISOString().split('T')[0];
-
-    inputFechaIn.min = hoyStr;
-    inputFechaOut.min = hoyStr;
-
-    inputFechaIn.addEventListener('change', function () {
-      inputFechaOut.min = this.value || hoyStr;
-
-      if (inputFechaOut.value && inputFechaOut.value < this.value) {
-        inputFechaOut.value = '';
-      }
+    document.getElementById('confirm-reserva-si').addEventListener('click', confirmarYCrearReserva);
+    document.getElementById('confirm-reserva-no').addEventListener('click', function () {
+      document.getElementById('confirm-reserva-overlay').classList.add('hidden');
+      reservaEnRevision = null;
     });
-  }
 
-  document.getElementById('modal-toggle').addEventListener('change', function (e) {
-    if (e.target.checked) {
-      limpiarMensajes();
+    document.getElementById('reserva-overlay-continue').addEventListener('click', function () {
+      document.getElementById('reserva-overlay').classList.add('hidden');
+    });
+
+    document.getElementById('cancelar-reserva-si').addEventListener('click', confirmarCancelacion);
+    document.getElementById('cancelar-reserva-no').addEventListener('click', function () {
+      document.getElementById('cancelar-reserva-overlay').classList.add('hidden');
+      reservaParaCancelar = null;
+    });
+
+    document.getElementById('panel-tbody').addEventListener('click', function (e) {
+      const boton = e.target.closest('[data-codigo]');
+      if (boton) abrirConfirmacionCancelacion(boton.dataset.codigo);
+    });
+
+    document.getElementById('mis-reservas-tbody').addEventListener('click', function (e) {
+      const boton = e.target.closest('[data-codigo]');
+      if (boton) abrirConfirmacionCancelacion(boton.dataset.codigo);
+    });
+
+    document.getElementById('form-opinion').addEventListener('submit', manejarOpinion);
+    document.getElementById('reviews-prev').addEventListener('click', function () {
+      desplazarOpiniones(-1);
+    });
+    document.getElementById('reviews-next').addEventListener('click', function () {
+      desplazarOpiniones(1);
+    });
+    document.getElementById('reviews-container').addEventListener('scroll', actualizarLimitesCarrusel);
+    actualizarLimitesCarrusel();
+
+    if (inputFechaIn && inputFechaOut) {
+      const hoy = new Date();
+      const hoyStr = hoy.toISOString().split('T')[0];
+
+      inputFechaIn.min = hoyStr;
+      inputFechaOut.min = hoyStr;
+
+      inputFechaIn.addEventListener('change', function () {
+        inputFechaOut.min = this.value || hoyStr;
+
+        if (inputFechaOut.value && inputFechaOut.value < this.value) {
+          inputFechaOut.value = '';
+        }
+      });
     }
-  });
 
-  const btnOpenPersonalInicial = document.getElementById(
-    'btn-open-personal'
-  );
-
-  if (btnOpenPersonalInicial) {
-    btnOpenPersonalInicial.hidden = true;
-    btnOpenPersonalInicial.style.display = 'none';
-  }
-
-  restaurarSesion();
-  actualizarBotonOpinion();
-
-  const btnBackSite = document.getElementById('btn-back-site');
-  const btnOpenPersonal = document.getElementById('btn-open-personal');
-
-  if (btnBackSite) {
-    btnBackSite.addEventListener('click', function () {
-      const usuarioActual = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser));
-      const sitioPublico = document.getElementById('sitio-publico');
-      const btnLoginNav = document.getElementById('btn-login-nav');
-      cerrarPanelPersonal();
-      if (sitioPublico) {
-        sitioPublico.style.display = '';
-      }
-      if (usuarioActual && usuarioActual.rol === 'admin') {
-        const btnLoginNav = document.getElementById(
-          'btn-login-nav'
-        );
-
-        const btnReservaNav = document.getElementById(
-          'btn-reserva-nav'
-        );
-
-        const btnLogoutPersonal = document.getElementById(
-          'btn-logout-personal'
-        );
-
-        if (btnLoginNav) {
-          btnLoginNav.style.display = 'none';
-        }
-
-        if (btnReservaNav) {
-          btnReservaNav.style.display = 'none';
-        }
-
-        if (btnLogoutPersonal) {
-          btnLogoutPersonal.hidden = false;
-          btnLogoutPersonal.style.display = 'inline-flex';
-        }
-
-        mostrarBotonPanelPersonal();
-      } else {
-        ocultarBotonPanelPersonal();
+    document.getElementById('modal-toggle').addEventListener('change', function (e) {
+      if (e.target.checked) {
+        limpiarMensajes();
       }
     });
-  }
 
-  if (btnOpenPersonal) {
-    btnOpenPersonal.addEventListener('click', abrirPanelPersonal);
-  }
+    const btnOpenPersonalInicial = document.getElementById(
+      'btn-open-personal'
+    );
+
+    if (btnOpenPersonalInicial) {
+      btnOpenPersonalInicial.hidden = true;
+      btnOpenPersonalInicial.style.display = 'none';
+    }
+
+    restaurarSesion();
+    actualizarBotonOpinion();
+
+    const btnBackSite = document.getElementById('btn-back-site');
+    const btnOpenPersonal = document.getElementById('btn-open-personal');
+
+    if (btnBackSite) {
+      btnBackSite.addEventListener('click', function () {
+        const usuarioActual = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser));
+        const sitioPublico = document.getElementById('sitio-publico');
+        const btnLoginNav = document.getElementById('btn-login-nav');
+        cerrarPanelPersonal();
+        if (sitioPublico) {
+          sitioPublico.style.display = '';
+        }
+        if (usuarioActual && usuarioActual.rol === 'admin') {
+          const btnLoginNav = document.getElementById(
+            'btn-login-nav'
+          );
+
+          const btnReservaNav = document.getElementById(
+            'btn-reserva-nav'
+          );
+
+          const btnLogoutPersonal = document.getElementById(
+            'btn-logout-personal'
+          );
+
+          if (btnLoginNav) {
+            btnLoginNav.style.display = 'none';
+          }
+
+          if (btnReservaNav) {
+            btnReservaNav.style.display = 'none';
+          }
+
+          if (btnLogoutPersonal) {
+            btnLogoutPersonal.hidden = false;
+            btnLogoutPersonal.style.display = 'inline-flex';
+          }
+
+          mostrarBotonPanelPersonal();
+        } else {
+          ocultarBotonPanelPersonal();
+        }
+      });
+    }
+
+    if (btnOpenPersonal) {
+      btnOpenPersonal.addEventListener('click', abrirPanelPersonal);
+    }
   });
 }
 
@@ -695,7 +695,7 @@ function inicializarCalificacion() {
       const esMitad =
         evento.clientX - posicion.left < posicion.width / 2;
 
-      const valor = Math.max(1,esMitad ? numero - 0.5 : numero);
+      const valor = Math.max(1, esMitad ? numero - 0.5 : numero);
 
       actualizarEstrellas(valor);
     });
@@ -848,10 +848,7 @@ function manejarLogin(evento) {
     );
 
     cerrarModalLogin();
-    mostrarTarjetaMensaje(
-      'Bienvenido',
-      'Accediste al panel de administración.',
-      'success');
+    cerrarBienvenida();
     actualizarNavSegunSesion(usuarioActual);
     actualizarBotonOpinion();
     return;
@@ -1024,11 +1021,6 @@ function actualizarNavSegunSesion(usuarioActual) {
     usuarioNav.style.display = 'flex';
   }
 
-  if (nombreUsuario) {
-    nombreUsuario.textContent =
-      'Hola, ' + usuarioActual.nombre;
-  }
-
   if (navMisReservas) {
     navMisReservas.classList.remove('hidden');
   }
@@ -1042,6 +1034,13 @@ function actualizarNavSegunSesion(usuarioActual) {
 
 function cerrarSesionPersonal() {
   localStorage.removeItem(STORAGE_KEYS.currentUser);
+  const formReserva = document.getElementById('form-reserva');
+
+  if (formReserva) {
+    formReserva.reset();
+  }
+
+  mostrarMensaje('reserva-message', '', '');
 
   cerrarPanelPersonal();
   ocultarBotonPanelPersonal();
