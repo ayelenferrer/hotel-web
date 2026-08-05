@@ -63,10 +63,24 @@ const SERVICIOS = [
     costo: 0
   },
   {
+    id: 'piscina',
+    nombre: 'Piscina',
+    descripcion: 'Acceso libre, incluido sin costo.',
+    icon: 'fa-water-ladder',
+    costo: 0
+  },
+  {
     id: 'gimnasio',
     nombre: 'Gimnasio',
     descripcion: 'Acceso libre, incluido sin costo.',
     icon: 'fa-dumbbell',
+    costo: 0
+  },
+  {
+    id: 'room-service',
+    nombre: 'Room Service 24h',
+    descripcion: 'Servicio a la habitación, disponible las 24 horas.',
+    icon: 'fa-bell-concierge',
     costo: 0
   },
   {
@@ -98,3 +112,14 @@ const SERVICIOS = [
     costo: 20
   }
 ];
+
+/*
+  Este bloque SOLO se ejecuta en Jest (Node).
+  En el navegador se ignora.
+*/
+if (typeof module !== "undefined") {
+  module.exports = {
+    HABITACIONES,
+    SERVICIOS
+  };
+}

@@ -1,266 +1,332 @@
-(() => {
-	const ROOM_CATALOG = {
-		'suite-junior': { label: 'Suite Junior', price: 120, capacity: 3 },
-		business: { label: 'Business', price: 90, capacity: 3 },
-		simple: { label: 'Simple', price: 75, capacity: 3 }
-	};
+// ===========================
+// RESERVAS
+// ===========================
+// Usa el array HABITACIONES (catalogo.js) para no duplicar precios ni capacidad.
 
-	const SERVICE_PRICES = {
-		desayuno: { label: 'Desayuno', pricePerGuestPerNight: 40 },
-		estacionamiento: { label: 'Estacionamiento', pricePerNight: 35 },
-		traslado: {
-			label: 'Traslado Aeropuerto',
-			tramoPrices: { ida: 45, vuelta: 45, ambos: 45 }
-		},
-		early: { label: 'Early Check-in', price: 20 },
-		late: { label: 'Late Check-out', price: 20 }
-	};
+const ESTADO_ACTIVA = 'Activa';
+const ESTADO_CANCELADA = 'Cancelada';
 
-	function validateReservationRequest(input, reservations = [], currentUser = null, today = new Date()) {
-		if (!currentUser) {
-			return { ok: false, message: 'Necesitás iniciar sesión o registrarte antes de reservar.' };
-		}
+const PRECIOS_SERVICIOS = {
+  desayuno: { nombre: 'Desayuno', precioPorHuespedPorNoche: 40 },
+  estacionamiento: { nombre: 'Estacionamiento', precioPorNoche: 35 },
+  traslado: { nombre: 'Traslado Aeropuerto', precioPorTramo: 45 },
+  early: { nombre: 'Early Check-in', precio: 20 },
+  late: { nombre: 'Late Check-out', precio: 20 }
+};
 
-		const name = normalizeText(input.name || currentUser.name || '');
-		const phone = normalizeText(input.phone || currentUser.phone || '');
-		const email = normalizeEmail(currentUser.email || '');
-		const guests = Number(input.guests);
-		const paymentMethod = normalizeText(input.paymentMethod || '');
-		const checkIn = normalizeText(input.checkIn || '');
-		const checkOut = normalizeText(input.checkOut || '');
-		const roomKey = normalizeText(input.roomKey || '');
-		const room = ROOM_CATALOG[roomKey];
-		const bedLabel = normalizeText(input.bedLabel || '');
-		const comments = normalizeText(input.comments || '');
-		const breakfast = Boolean(input.breakfast);
-		const parking = Boolean(input.parking);
-		const transfer = Boolean(input.transfer);
-		const transferTramo = normalizeText(input.transferTramo || '');
-		const transferTramoLabel = normalizeText(input.transferTramoLabel || '');
-		const early = Boolean(input.early);
-		const late = Boolean(input.late);
+function obtenerHabitacionPorId(id) {
+  return HABITACIONES.find(function (h) { return h.id === id; });
+}
 
-		if (!name || !phone) {
-			return { ok: false, message: 'Completá nombre y teléfono para continuar con la reserva.' };
-		}
+function normalizarTexto(valor) {
+  return String(valor || '').trim();
+}
 
-		if (!roomKey || !room) {
-			return { ok: false, message: 'Seleccioná un tipo de habitación válido.' };
-		}
+function parsearFecha(valor) {
+  return new Date(valor + 'T00:00:00');
+}
 
-		if (!Number.isInteger(guests) || guests < 1) {
-			return { ok: false, message: 'La cantidad de huéspedes debe ser al menos 1.' };
-		}
+function inicioDelDia(fecha) {
+  return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+}
 
-		if (guests > room.capacity) {
-			return { ok: false, message: `La habitación ${room.label} admite como máximo ${room.capacity} huésped/es.` };
-		}
+function diferenciaEnNoches(fechaIn, fechaOut) {
+  return Math.round((fechaOut.getTime() - fechaIn.getTime()) / 86400000);
+}
 
-		if (!checkIn || !checkOut) {
-			return { ok: false, message: 'Indicá las fechas de ingreso y salida.' };
-		}
+function validarCorreo(correo) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo);
+}
 
-		const checkInDate = startOfLocalDay(parseInputDate(checkIn));
-		const checkOutDate = startOfLocalDay(parseInputDate(checkOut));
-		const todayDate = startOfLocalDay(today);
+function validarTelefonoUruguayo(telefono) {
+  // Acepta +598 9XXXXXXX, 598 9XXXXXXX o 09XXXXXXX (celular UY: prefijo 9)
+  const limpio = telefono.replace(/[\s-]/g, '');
+  return /^(\+?598)?0?9\d{7}$/.test(limpio);
+}
 
-		if (checkInDate < todayDate) {
-			return { ok: false, message: 'No se puede reservar con una fecha de ingreso anterior a la actual.' };
-		}
+// ===========================
+// PERSISTENCIA
+// ===========================
 
-		if (checkOutDate <= checkInDate) {
-			return { ok: false, message: 'La estadía mínima es de una noche.' };
-		}
+function obtenerReservas() {
+  const datos = localStorage.getItem('reservas');
+  return datos ? JSON.parse(datos) : [];
+}
 
-		const nights = differenceInDays(checkInDate, checkOutDate);
-		if (nights < 1) {
-			return { ok: false, message: 'La estadía mínima es de una noche.' };
-		}
+function guardarReservas(reservas) {
+  localStorage.setItem('reservas', JSON.stringify(reservas));
+}
 
-		if (transfer && !transferTramo) {
-			return { ok: false, message: 'Seleccioná un tramo para el servicio de traslado.' };
-		}
+// ===========================
+// DISPONIBILIDAD (por unidad, no por tipo)
+// ===========================
 
-		if (hasRoomConflict(reservations, roomKey, checkIn, checkOut)) {
-			return { ok: false, message: 'No hay disponibilidad para la habitación elegida en esas fechas.' };
-		}
+function contarUnidadesOcupadas(habitacionId, fechaIngreso, fechaSalida, reservas) {
+  const inicioSolicitado = inicioDelDia(parsearFecha(fechaIngreso)).getTime();
+  const finSolicitado = inicioDelDia(parsearFecha(fechaSalida)).getTime();
 
-		return {
-			ok: true,
-			data: {
-				name,
-				phone,
-				email,
-				guests,
-				paymentMethod,
-				checkIn,
-				checkOut,
-				nights,
-				roomKey,
-				bedLabel,
-				comments,
-				breakfast,
-				parking,
-				transfer,
-				transferTramo,
-				transferTramoLabel,
-				early,
-				late
-			}
-		};
-	}
+  return reservas.filter(function (reserva) {
+    if (reserva.estado === ESTADO_CANCELADA) return false;
+    if (reserva.habitacionId !== habitacionId) return false;
 
-	function buildReservationDraft(data) {
-		const room = ROOM_CATALOG[data.roomKey];
-		const roomSubtotal = room.price * data.nights;
-		const services = buildSelectedServices(data);
-		const servicesSubtotal = services.reduce((sum, service) => sum + service.amount, 0);
-		const total = roomSubtotal + servicesSubtotal;
+    const inicioReservado = inicioDelDia(parsearFecha(reserva.fechaIngreso)).getTime();
+    const finReservado = inicioDelDia(parsearFecha(reserva.fechaSalida)).getTime();
 
-		return {
-			...data,
-			roomLabel: room.label,
-			roomPrice: room.price,
-			roomSubtotal,
-			services,
-			servicesSubtotal,
-			total,
-			reservationCode: data.reservationCode || `RES-${Date.now().toString(36).toUpperCase()}`
-		};
-	}
+    return inicioSolicitado < finReservado && finSolicitado > inicioReservado;
+  }).length;
+}
 
-	function buildSelectedServices(data) {
-		const services = [];
+function hayDisponibilidad(habitacion, fechaIngreso, fechaSalida, reservas) {
+  const ocupadas = contarUnidadesOcupadas(habitacion.id, fechaIngreso, fechaSalida, reservas);
+  return ocupadas < habitacion.cantidadDisponible;
+}
 
-		if (data.breakfast) {
-			services.push({
-				key: 'desayuno',
-				label: SERVICE_PRICES.desayuno.label,
-				detail: `${data.guests} huésped/es x ${data.nights} noche/s`,
-				amount: SERVICE_PRICES.desayuno.pricePerGuestPerNight * data.guests * data.nights
-			});
-		}
+// ===========================
+// VALIDACIÓN
+// ===========================
 
-		if (data.parking) {
-			services.push({
-				key: 'estacionamiento',
-				label: SERVICE_PRICES.estacionamiento.label,
-				detail: `${data.nights} noche/s`,
-				amount: SERVICE_PRICES.estacionamiento.pricePerNight * data.nights
-			});
-		}
+function validarDatosReserva(datos, reservas) {
+  const hoy = inicioDelDia(new Date());
 
-		if (data.transfer) {
-			services.push({
-				key: 'traslado',
-				label: SERVICE_PRICES.traslado.label,
-				detail: data.transferTramoLabel,
-				amount: SERVICE_PRICES.traslado.tramoPrices[data.transferTramo]
-			});
-		}
+  const nombre = normalizarTexto(datos.nombre);
+  const apellido = normalizarTexto(datos.apellido);
+  const correo = normalizarTexto(datos.correo);
+  const telefono = normalizarTexto(datos.telefono);
+  const edad = Number(datos.edad);
+  const habitacion = obtenerHabitacionPorId(datos.habitacionId);
+  const huespedes = Number(datos.huespedes);
 
-		if (data.early) {
-			services.push({
-				key: 'early',
-				label: SERVICE_PRICES.early.label,
-				detail: 'Aplicado a la llegada',
-				amount: SERVICE_PRICES.early.price
-			});
-		}
+  if (!nombre || !apellido) {
+    return { valido: false, mensaje: 'Completá nombre y apellido para continuar con la reserva.' };
+  }
 
-		if (data.late) {
-			services.push({
-				key: 'late',
-				label: SERVICE_PRICES.late.label,
-				detail: 'Aplicado a la salida',
-				amount: SERVICE_PRICES.late.price
-			});
-		}
+  if (!correo || !validarCorreo(correo)) {
+    return { valido: false, mensaje: 'Ingresá un correo electrónico válido.' };
+  }
 
-		return services;
-	}
+  if (!telefono || !validarTelefonoUruguayo(telefono)) {
+    return { valido: false, mensaje: 'Ingresá un teléfono uruguayo válido (ej: 099 123 456).' };
+  }
 
-	function hasRoomConflict(reservations, roomKey, checkIn, checkOut) {
-		const requestedStart = startOfLocalDay(parseInputDate(checkIn)).getTime();
-		const requestedEnd = startOfLocalDay(parseInputDate(checkOut)).getTime();
+  if (!Number.isInteger(edad) || edad < 0) {
+    return { valido: false, mensaje: 'Ingresá una edad válida.' };
+  }
 
-		return reservations.some((reservation) => {
-			if (reservation.status === 'cancelada') {
-				return false;
-			}
+  if (!habitacion) {
+    return { valido: false, mensaje: 'Seleccioná un tipo de habitación válido.' };
+  }
 
-			if (reservation.room?.key !== roomKey) {
-				return false;
-			}
+  if (!Number.isInteger(huespedes) || huespedes < 1) {
+    return { valido: false, mensaje: 'La cantidad de huéspedes debe ser al menos 1.' };
+  }
 
-			const reservedStart = startOfLocalDay(parseInputDate(reservation.stay?.checkIn || reservation.checkIn)).getTime();
-			const reservedEnd = startOfLocalDay(parseInputDate(reservation.stay?.checkOut || reservation.checkOut)).getTime();
+  if (huespedes > habitacion.capacidadMax) {
+    return {
+      valido: false,
+      mensaje: 'La habitación ' + habitacion.nombre + ' admite como máximo ' + habitacion.capacidadMax + ' huéspedes.'
+    };
+  }
 
-			return requestedStart < reservedEnd && requestedEnd > reservedStart;
-		});
-	}
+  if (!datos.fechaIngreso || !datos.fechaSalida) {
+    return { valido: false, mensaje: 'Indicá las fechas de ingreso y salida.' };
+  }
 
-	function calculateCancellation(reservation, today = new Date()) {
-		const checkInDate = startOfLocalDay(parseInputDate(reservation.stay?.checkIn || reservation.checkIn));
-		const todayDate = startOfLocalDay(today);
-		const noticeDays = Math.max(0, Math.round((checkInDate.getTime() - todayDate.getTime()) / 86400000));
-		const cancellationRate = noticeDays > 3 ? 0.1 : 0.5;
-		const totalAmount = Number(reservation.pricing?.total ?? reservation.total ?? 0);
-		const cancellationCharge = Math.round(totalAmount * cancellationRate);
+  const fechaIngreso = inicioDelDia(parsearFecha(datos.fechaIngreso));
+  const fechaSalida = inicioDelDia(parsearFecha(datos.fechaSalida));
 
-		return {
-			noticeDays,
-			cancellationRate,
-			cancellationCharge,
-			confirmationMessage: `La reserva tiene un cargo del ${Math.round(cancellationRate * 100)}% (${cancellationCharge}). ¿Deseás cancelarla?`
-		};
-	}
+  if (fechaIngreso < hoy) {
+    return { valido: false, mensaje: 'La fecha de ingreso no puede ser anterior a hoy.' };
+  }
 
-	function buildCancelledReservation(reservation, cancellation, timestamp = new Date().toISOString()) {
-		return {
-			...reservation,
-			status: 'cancelada',
-			cancellation: {
-				cancelledAt: timestamp,
-				noticeDays: cancellation.noticeDays,
-				rate: cancellation.cancellationRate,
-				charge: cancellation.cancellationCharge
-			}
-		};
-	}
+  if (fechaSalida <= fechaIngreso) {
+    return { valido: false, mensaje: 'La estadía mínima es de una noche.' };
+  }
 
-	function normalizeEmail(value) {
-		return normalizeText(value).toLowerCase();
-	}
+  if (datos.traslado && !datos.tramoTraslado) {
+    return { valido: false, mensaje: 'Seleccioná un tramo para el traslado al aeropuerto.' };
+  }
 
-	function normalizeText(value) {
-		return String(value ?? '').trim();
-	}
+  if (!hayDisponibilidad(habitacion, datos.fechaIngreso, datos.fechaSalida, reservas)) {
+    return { valido: false, mensaje: 'No hay disponibilidad de ' + habitacion.nombre + ' para esas fechas.' };
+  }
 
-	function parseInputDate(value) {
-		return new Date(`${value}T00:00:00`);
-	}
+  return {
+    valido: true,
+    noches: diferenciaEnNoches(fechaIngreso, fechaSalida),
+    habitacion: habitacion
+  };
+}
 
-	function startOfLocalDay(date) {
-		return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-	}
+// ===========================
+// CÁLCULO DE COSTO
+// ===========================
 
-	function differenceInDays(start, end) {
-		return Math.round((end.getTime() - start.getTime()) / 86400000);
-	}
+function calcularServiciosSeleccionados(datos, huespedes, noches) {
+  const servicios = [];
 
-	window.hotelReservationsCore = {
-		ROOM_CATALOG,
-		SERVICE_PRICES,
-		validateReservationRequest,
-		buildReservationDraft,
-		hasRoomConflict,
-		calculateCancellation,
-		buildCancelledReservation,
-		normalizeEmail,
-		normalizeText,
-		parseInputDate,
-		startOfLocalDay,
-		differenceInDays
-	};
-})();
+  if (datos.desayuno) {
+    servicios.push({
+      nombre: PRECIOS_SERVICIOS.desayuno.nombre,
+      detalle: huespedes + ' huésped/es x ' + noches + ' noche/s',
+      monto: PRECIOS_SERVICIOS.desayuno.precioPorHuespedPorNoche * huespedes * noches
+    });
+  }
+
+  if (datos.estacionamiento) {
+    servicios.push({
+      nombre: PRECIOS_SERVICIOS.estacionamiento.nombre,
+      detalle: noches + ' noche/s',
+      monto: PRECIOS_SERVICIOS.estacionamiento.precioPorNoche * noches
+    });
+  }
+
+  if (datos.traslado) {
+    servicios.push({
+      nombre: PRECIOS_SERVICIOS.traslado.nombre,
+      detalle: datos.tramoTrasladoLabel || datos.tramoTraslado,
+      monto: PRECIOS_SERVICIOS.traslado.precioPorTramo
+    });
+  }
+
+  if (datos.early) {
+    servicios.push({ nombre: PRECIOS_SERVICIOS.early.nombre, detalle: 'Aplicado a la llegada', monto: PRECIOS_SERVICIOS.early.precio });
+  }
+
+  if (datos.late) {
+    servicios.push({ nombre: PRECIOS_SERVICIOS.late.nombre, detalle: 'Aplicado a la salida', monto: PRECIOS_SERVICIOS.late.precio });
+  }
+
+  if (datos.cuna) {
+    servicios.push({ nombre: 'Cuna para bebé', detalle: 'Costo a confirmar con el hotel', monto: 0 });
+  }
+
+  return servicios;
+}
+
+function calcularCostoReserva(datos, habitacion, noches) {
+  const subtotalHabitacion = habitacion.precio * noches;
+  const servicios = calcularServiciosSeleccionados(datos, Number(datos.huespedes), noches);
+  const subtotalServicios = servicios.reduce(function (suma, s) { return suma + s.monto; }, 0);
+
+  return {
+    subtotalHabitacion: subtotalHabitacion,
+    servicios: servicios,
+    subtotalServicios: subtotalServicios,
+    total: subtotalHabitacion + subtotalServicios
+  };
+}
+
+function generarCodigoReserva() {
+  return 'RES-' + Date.now().toString(36).toUpperCase();
+}
+
+// ===========================
+// CREAR RESERVA
+// ===========================
+
+function crearReserva(datos, usuarioActual) {
+  const reservas = obtenerReservas();
+  const validacion = validarDatosReserva(datos, reservas);
+
+  if (!validacion.valido) {
+    return { ok: false, mensaje: validacion.mensaje };
+  }
+
+  const costo = calcularCostoReserva(datos, validacion.habitacion, validacion.noches);
+
+  const nuevaReserva = {
+    codigo: generarCodigoReserva(),
+    clienteEmail: usuarioActual ? usuarioActual.email : '',
+    nombre: normalizarTexto(datos.nombre),
+    apellido: normalizarTexto(datos.apellido),
+    correo: normalizarTexto(datos.correo),
+    telefono: normalizarTexto(datos.telefono),
+    edad: Number(datos.edad),
+    numeroTarjeta: normalizarTexto(datos.numeroTarjeta),
+    huespedes: Number(datos.huespedes),
+    fechaIngreso: datos.fechaIngreso,
+    fechaSalida: datos.fechaSalida,
+    noches: validacion.noches,
+    habitacionId: validacion.habitacion.id,
+    habitacionNombre: validacion.habitacion.nombre,
+    tipoCama: normalizarTexto(datos.tipoCama),
+    servicios: costo.servicios,
+    total: costo.total,
+    comentarios: normalizarTexto(datos.comentarios),
+    estado: ESTADO_ACTIVA,
+    fechaCreacion: new Date().toISOString()
+  };
+
+  reservas.push(nuevaReserva);
+  guardarReservas(reservas);
+
+  return { ok: true, reserva: nuevaReserva };
+}
+
+// ===========================
+// CONSULTAS (usadas por T07 y T08)
+// ===========================
+
+function obtenerReservasDeCliente(email) {
+  if (!email) return [];
+  return obtenerReservas().filter(function (r) {
+    return r.clienteEmail && r.clienteEmail.toLowerCase() === email.toLowerCase();
+  });
+}
+
+// ===========================
+// CANCELACIÓN (lista para T06)
+// ===========================
+
+function calcularCargoCancelacion(reserva, hoy) {
+  hoy = hoy || new Date();
+  const fechaIngreso = inicioDelDia(parsearFecha(reserva.fechaIngreso));
+  const hoyInicio = inicioDelDia(hoy);
+  const diasAnticipacion = Math.max(0, Math.round((fechaIngreso.getTime() - hoyInicio.getTime()) / 86400000));
+  const porcentaje = diasAnticipacion > 3 ? 0.10 : 0.50;
+  const monto = Math.round(reserva.total * porcentaje);
+
+  return { diasAnticipacion: diasAnticipacion, porcentaje: porcentaje, monto: monto };
+}
+
+function cancelarReserva(codigoReserva) {
+  const reservas = obtenerReservas();
+  const reserva = reservas.find(function (r) { return r.codigo === codigoReserva; });
+
+  if (!reserva) {
+    return { ok: false, mensaje: 'No se encontró la reserva.' };
+  }
+
+  const cargo = calcularCargoCancelacion(reserva);
+  reserva.estado = ESTADO_CANCELADA;
+  reserva.cancelacion = {
+    fecha: new Date().toISOString(),
+    diasAnticipacion: cargo.diasAnticipacion,
+    porcentaje: cargo.porcentaje,
+    monto: cargo.monto
+  };
+
+  guardarReservas(reservas);
+  return { ok: true, reserva: reserva, cargo: cargo };
+}
+/*
+  Este bloque SOLO se ejecuta en Jest (Node).
+  En el navegador se ignora.
+*/
+if (typeof module !== "undefined") {
+  module.exports = {
+    obtenerHabitacionPorId,
+    normalizarTexto,
+    parsearFecha,
+    diferenciaEnNoches,
+    validarCorreo,
+    validarTelefonoUruguayo,
+    contarUnidadesOcupadas,
+    hayDisponibilidad,
+    validarDatosReserva,
+    calcularServiciosSeleccionados,
+    calcularCostoReserva,
+    generarCodigoReserva,
+    calcularCargoCancelacion
+  };
+}

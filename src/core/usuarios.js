@@ -2,7 +2,9 @@ const ADMIN_USUARIO = 'admin';
 const ADMIN_PASSWORD = 'hotel';
 
 function esCredencialAdmin(usuario, password) {
-  return usuario === ADMIN_USUARIO && password === ADMIN_PASSWORD;
+  const usuarioNormalizado = String(usuario || '').trim().toLowerCase();
+  const passwordNormalizada = String(password || '').trim();
+  return (usuarioNormalizado === ADMIN_USUARIO && passwordNormalizada === ADMIN_PASSWORD);
 }
 
 function validarDatosRegistro(datos) {
@@ -72,5 +74,17 @@ function iniciarSesionCliente(email, password, clientes) {
   return {
     ok: true,
     cliente: cliente
+  };
+}
+/*
+  Este bloque SOLO se ejecuta en Jest (Node).
+  En el navegador se ignora.
+*/
+if (typeof module !== "undefined") {
+  module.exports = {
+    esCredencialAdmin,
+    validarDatosRegistro,
+    buscarClientePorEmail,
+    iniciarSesionCliente
   };
 }
