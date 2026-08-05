@@ -85,3 +85,22 @@ test("ningún servicio tiene costo negativo", function () {
   });
 
 });
+
+test("no hay ids repetidos entre las habitaciones", function () {
+  const ids = HABITACIONES.map(function (h) { return h.id; });
+  const idsUnicos = new Set(ids);
+  expect(idsUnicos.size).toBe(ids.length);
+});
+
+test("todas las habitaciones tienen cantidadDisponible numérica y positiva", function () {
+  HABITACIONES.forEach(function (h) {
+    expect(typeof h.cantidadDisponible).toBe("number");
+    expect(h.cantidadDisponible).toBeGreaterThan(0);
+  });
+});
+
+test("no hay ids repetidos entre los servicios", function () {
+  const ids = SERVICIOS.map(function (s) { return s.id; });
+  const idsUnicos = new Set(ids);
+  expect(idsUnicos.size).toBe(ids.length);
+});

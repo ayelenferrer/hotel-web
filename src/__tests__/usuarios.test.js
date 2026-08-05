@@ -119,3 +119,28 @@ test("iniciarSesionCliente falla si la contraseña es incorrecta", function () {
   expect(resultado.ok).toBe(false);
 
 });
+
+test("validarDatosRegistro rechaza edad negativa", function () {
+  const datos = { nombre: "Juan", email: "juan@gmail.com", edad: -5, telefono: "099123456", password: "1234" };
+  expect(validarDatosRegistro(datos).valido).toBe(false);
+});
+
+test("validarDatosRegistro rechaza edad no numérica", function () {
+  const datos = { nombre: "Juan", email: "juan@gmail.com", edad: "abc", telefono: "099123456", password: "1234" };
+  expect(validarDatosRegistro(datos).valido).toBe(false);
+});
+
+test("validarDatosRegistro rechaza una contraseña compuesta solo por espacios", function () {
+  const datos = { nombre: "Juan", email: "juan@gmail.com", edad: 30, telefono: "099123456", password: "     " };
+  expect(validarDatosRegistro(datos).valido).toBe(false);
+});
+
+test("buscarClientePorEmail devuelve false si la lista de clientes está vacía", function () {
+  expect(buscarClientePorEmail("juan@gmail.com", [])).toBe(false);
+});
+
+test("iniciarSesionCliente falla si el email directamente no existe (no solo si la clave está mal)", function () {
+  const clientes = [{ email: "juan@gmail.com", password: "1234" }];
+  const resultado = iniciarSesionCliente("noexiste@gmail.com", "1234", clientes);
+  expect(resultado.ok).toBe(false);
+});

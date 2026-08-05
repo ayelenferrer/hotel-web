@@ -6,6 +6,11 @@ const STORAGE_KEYS = {
 let reservaEnRevision = null;
 let reservaParaCancelar = null;
 
+// En el navegador, document existe y este bloque corre normalmente.
+// En Jest/Node, document no existe: se salta el registro de listeners
+// para poder hacer require("../app") y testear solo las funciones puras
+// de abajo (filaResumen, formatearServicios, obtenerTextoOpcion).
+if (typeof document !== 'undefined') {
 document.addEventListener('DOMContentLoaded', function () {
 
   renderHabitaciones();
@@ -293,10 +298,6 @@ function mostrarResumenReserva(reserva) {
   document.getElementById('reserva-overlay').classList.remove('hidden');
 }
 
-// ===========================
-// CANCELACIÓN — compartida entre panel admin y "Mis reservas" (T06)
-// ===========================
-
 function abrirConfirmacionCancelacion(codigo) {
   const reserva = obtenerReservas().find(function (r) { return r.codigo === codigo; });
   if (!reserva) return;
@@ -335,10 +336,6 @@ function confirmarCancelacion() {
     'success'
   );
 }
-
-// ===========================
-// LISTADOS — panel de personal (T07) y "Mis reservas" (T06, cliente)
-// ===========================
 
 function formatearServicios(servicios) {
   if (!servicios || servicios.length === 0) return '—';
@@ -511,10 +508,6 @@ function renderMisReservas() {
     );
   }).join('');
 }
-
-// ===========================
-// CATÁLOGO (T02)
-// ===========================
 
 function renderHabitaciones() {
   const contenedor = document.getElementById('rooms-container');
@@ -750,10 +743,6 @@ function manejarOpinion(evento) {
   mostrarTarjetaMensaje('¡Gracias!', 'Tu opinión fue publicada con éxito.', 'success');
 }
 
-// ===========================
-// LOGIN / REGISTRO
-// ===========================
-
 function obtenerUsuarios() {
   const datos = localStorage.getItem(STORAGE_KEYS.users);
   return datos ? JSON.parse(datos) : [];
@@ -855,7 +844,6 @@ function manejarLogin(evento) {
     return;
   }
 
-  // Login de cliente
   const usuarios = obtenerUsuarios();
   const resultado = iniciarSesionCliente(email, password, usuarios);
 
@@ -1090,4 +1078,5 @@ if (typeof module !== "undefined") {
     filaResumen,
     formatearServicios
   };
+}
 }
