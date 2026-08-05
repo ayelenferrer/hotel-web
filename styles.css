@@ -1598,63 +1598,6 @@ footer {
   }
 }
 
-/* ===== MENSAJES DE FORM ===== */
-.form-message {
-  font-size: .85rem;
-  margin: -.3rem 0 .8rem;
-  min-height: 1.1em;
-}
-
-.form-message.error {
-  color: var(--error);
-}
-
-.form-message.success {
-  color: var(--success);
-}
-
-.hidden {
-  display: none;
-}
-
-/* ===== TARJETA GENÉRICA ===== */
-.card {
-  background: var(--white);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  padding: 2rem;
-}
-
-/* =========================================
-   UTILIDADES GENERALES
-   ========================================= */
-
-.hidden,
-[hidden] {
-  display: none !important;
-}
-
-.card {
-  padding: 2rem;
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.form-message {
-  min-height: 1.1em;
-  margin: -0.3rem 0 0.8rem;
-  font-size: 0.85rem;
-}
-
-.form-message.error {
-  color: var(--error);
-}
-
-.form-message.success {
-  color: var(--success);
-}
-
 /* =========================================
    UTILIDADES GENERALES
    ========================================= */
@@ -2261,298 +2204,9 @@ footer {
   }
 }
 
-@media (max-width: 420px) {
-  .rating-field { padding: 0.85rem; }
-  .star-rating { gap: 0.1rem; }
-  .rating-star { width: 34px !important; }
-  .rating-star-fill::before { width: 34px; min-width: 34px; }
-  .rating-star-outline,
-  .rating-star-fill,
-  .rating-star-fill::before { font-size: 1.75rem; }
-}
 
 /* =========================================
-   CORRECCIÓN DEFINITIVA DEL HEADER
-   ========================================= */
-
-.navbar {
-  width: min(1340px, calc(100% - 32px));
-  margin-inline: auto;
-}
-
-@media (min-width: 768px) {
-  .nav-menu {
-    flex: 1;
-    min-width: 0;
-    justify-content: flex-end;
-    gap: 1.5rem;
-  }
-
-  .nav-links {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.15rem;
-    white-space: nowrap;
-  }
-
-  .nav-actions {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    flex-shrink: 0;
-    gap: 0.65rem;
-    padding: 0;
-    margin: 0;
-    border: 0;
-  }
-
-  #btn-login-nav,
-  #btn-reserva-nav,
-  #btn-logout-cliente,
-  #btn-logout-personal,
-  #btn-open-personal {
-    position: static;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 50px;
-    min-height: 50px;
-    padding: 0 1rem !important;
-    margin: 0 !important;
-    line-height: normal !important;
-    vertical-align: middle;
-    box-sizing: border-box;
-  }
-
-  #btn-login-nav,
-  #btn-reserva-nav,
-  #btn-logout-cliente,
-  #btn-logout-personal {
-    width: 148px;
-    min-width: 148px;
-  }
-
-  #btn-open-personal {
-    width: 168px;
-    min-width: 168px;
-  }
-}
-
-@media (max-width: 767px) {
-  .navbar {
-    width: min(100% - 24px, 1180px);
-  }
-
-  .nav-actions {
-    width: 100%;
-  }
-
-  #btn-login-nav,
-  #btn-reserva-nav,
-  #btn-logout-cliente,
-  #btn-logout-personal,
-  #btn-open-personal {
-    width: 100%;
-    min-width: 0;
-    height: 44px;
-    min-height: 44px;
-  }
-}
-
-/* =========================================
-   TABLA MIS RESERVAS DEL CLIENTE
-   ========================================= */
-
-#mis-reservas .card {
-  padding: 1.5rem;
-}
-
-#mis-reservas .panel-table-wrapper {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--white);
-}
-
-#tabla-mis-reservas {
-  width: 100%;
-  min-width: 820px;
-  border-collapse: collapse;
-  table-layout: auto;
-}
-
-#tabla-mis-reservas th {
-  padding: 0.9rem 1rem;
-  color: var(--primary);
-  background: var(--action-light);
-  border-bottom: 2px solid var(--border);
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-align: left;
-  white-space: nowrap;
-}
-
-#tabla-mis-reservas td {
-  padding: 1rem;
-  color: var(--text);
-  border-bottom: 1px solid var(--border);
-  font-size: 0.85rem;
-  line-height: 1.4;
-  text-align: left;
-  white-space: nowrap;
-}
-
-#tabla-mis-reservas tbody tr:last-child td {
-  border-bottom: none;
-}
-
-#tabla-mis-reservas tbody tr:nth-child(even) {
-  background: #f7fafc;
-}
-
-#tabla-mis-reservas tbody tr:hover {
-  background: var(--action-light);
-}
-
-#tabla-mis-reservas th:nth-child(1),
-#tabla-mis-reservas td:nth-child(1) {
-  min-width: 155px;
-}
-
-#tabla-mis-reservas th:nth-child(2),
-#tabla-mis-reservas td:nth-child(2) {
-  min-width: 130px;
-}
-
-#tabla-mis-reservas th:nth-child(3),
-#tabla-mis-reservas td:nth-child(3),
-#tabla-mis-reservas th:nth-child(4),
-#tabla-mis-reservas td:nth-child(4) {
-  min-width: 125px;
-}
-
-#tabla-mis-reservas th:nth-child(5),
-#tabla-mis-reservas td:nth-child(5) {
-  min-width: 100px;
-}
-
-#tabla-mis-reservas th:nth-child(6),
-#tabla-mis-reservas td:nth-child(6) {
-  min-width: 100px;
-  text-align: center;
-}
-
-#tabla-mis-reservas th:nth-child(7),
-#tabla-mis-reservas td:nth-child(7) {
-  min-width: 125px;
-  text-align: center;
-}
-
-#tabla-mis-reservas .btn-cancelar-fila {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 105px;
-  min-height: 42px;
-  padding: 0.55rem 0.85rem;
-  border: 1.5px solid var(--error);
-  color: var(--error);
-  background: var(--white);
-  white-space: nowrap;
-}
-
-#tabla-mis-reservas .btn-cancelar-fila:hover {
-  color: var(--white);
-  background: var(--error);
-}
-
-@media (max-width: 767px) {
-  #mis-reservas .card {
-    padding: 0;
-    background: transparent;
-    border: none;
-  }
-
-  #mis-reservas .panel-table-wrapper {
-    overflow: visible;
-    background: transparent;
-    border: none;
-  }
-
-  #tabla-mis-reservas {
-    display: block;
-    width: 100%;
-    min-width: 0;
-  }
-
-  #tabla-mis-reservas thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  #tabla-mis-reservas tbody {
-    display: grid;
-    gap: 1rem;
-    width: 100%;
-  }
-
-  #tabla-mis-reservas tr {
-    display: block;
-    width: 100%;
-    padding: 1rem;
-    background: var(--white);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
-  }
-
-  #tabla-mis-reservas td {
-    display: grid;
-    grid-template-columns: 105px minmax(0, 1fr);
-    gap: 0.75rem;
-    width: 100%;
-    min-width: 0;
-    padding: 0.7rem 0;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  #tabla-mis-reservas td::before {
-    content: attr(data-label);
-    color: var(--text-muted);
-    font-size: 0.7rem;
-    font-weight: 700;
-    text-transform: uppercase;
-  }
-
-  #tabla-mis-reservas td:last-child {
-    padding-bottom: 0;
-    border-bottom: none;
-  }
-
-  #tabla-mis-reservas td:nth-child(6),
-  #tabla-mis-reservas td:nth-child(7) {
-    text-align: left;
-  }
-
-  #tabla-mis-reservas .btn-cancelar-fila {
-    width: 100%;
-  }
-}
-
-/* =========================================
-   CORRECCIÓN AISLADA DE MIS RESERVAS
+   MIS RESERVAS DEL CLIENTE
    ========================================= */
 
 #tabla-mis-reservas {
@@ -2698,6 +2352,29 @@ footer {
 
   #tabla-mis-reservas .btn-cancelar-fila {
     width: 100%;
+  }
+}
+
+/* =========================================
+   HEADER Y NAVEGACION EN MOVIL
+   ========================================= */
+@media (max-width: 767px) {
+  .navbar {
+    width: min(1180px, calc(100% - 24px));
+  }
+
+  .nav-actions {
+    width: 100%;
+  }
+
+  #btn-login-nav,
+  #btn-reserva-nav,
+  #btn-logout-cliente,
+  #btn-logout-personal,
+  #btn-open-personal {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
   }
 }
 
