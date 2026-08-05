@@ -556,6 +556,89 @@ function renderServicios() {
   }).join('');
 }
 
+function renderOpiniones() {
+  const contenedor = document.getElementById('reviews-container');
+  if (!contenedor) return;
+
+  const opiniones = obtenerOpiniones();
+
+  contenedor.innerHTML = opiniones.map(function (op) {
+    const estrellas = '★'.repeat(op.estrellas) + '☆'.repeat(5 - op.estrellas);
+    return (
+      '<div class="review-card">' +
+        '<div class="stars">' + estrellas + '</div>' +
+        '<h4>' + op.nombre + '</h4>' +
+        '<p>' + op.comentario + '</p>' +
+        '<div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>' +
+      '</div>'
+    );
+  }).join('');
+
+  actualizarLimitesCarrusel();
+}
+
+function desplazarOpiniones(direccion) {
+  const contenedor = document.getElementById('reviews-container');
+  const tarjeta = contenedor.querySelector('.review-card');
+  if (!tarjeta) return;
+
+  const ancho = tarjeta.getBoundingClientRect().width + 24; // 24px = gap de 1.5rem
+  contenedor.scrollBy({ left: direccion * ancho, behavior: 'smooth' });
+}
+
+function actualizarLimitesCarrusel() {
+  const carrusel = document.querySelector('.reviews-carousel');
+  const contenedor = document.getElementById('reviews-container');
+  if (!carrusel || !contenedor) return;
+
+  const alInicio = contenedor.scrollLeft <= 4;
+  const alFinal = contenedor.scrollLeft + contenedor.clientWidth >= contenedor.scrollWidth - 4;
+
+  carrusel.classList.toggle('at-start', alInicio);
+  carrusel.classList.toggle('at-end', alFinal);
+}
+
+function manejarOpinion(evento) {
+  evento.preventDefault();
+
+  const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
+
+  if (!usuarioActual || usuarioActual.rol !== 'cliente') {
+    mostrarMensaje('opinion-message', 'Iniciá sesión como cliente para dejar tu opinión.', 'error');
+    return;
+  }
+
+  if (!clientePuedeOpinar(usuarioActual.email)) {
+    mostrarMensaje('opinion-message', 'Necesitás tener una reserva registrada para poder opinar.', 'error');
+    return;
+  }
+
+  const datos = {
+    usuarioId: usuarioActual.email,
+    nombre: document.getElementById('opinion-nombre').value,
+    comentario: document.getElementById('opinion-comentario').value,
+    estrellas: document.getElementById('opinion-estrellas').value
+  };
+
+  const validacion = validarOpinion(datos);
+
+  if (!validacion.valido) {
+    mostrarMensaje('opinion-message', validacion.errores[0], 'error');
+    return;
+  }
+
+  datos.estrellas = Number(datos.estrellas);
+  agregarOpinion(datos);
+  renderOpiniones();
+
+  document.getElementById('opinion-toggle').checked = false;
+  document.getElementById('form-opinion').reset();
+  document.getElementById('opinion-message').textContent = '';
+  document.getElementById('opinion-message').className = 'form-message';
+
+  mostrarTarjetaMensaje('¡Gracias!', 'Tu opinión fue publicada con éxito.', 'success');
+}
+
 // ===========================
 // OPINIONES (T08)
 // ===========================
@@ -810,6 +893,8 @@ function manejarRegistro(evento) {
 
 function manejarLogin(evento) {
   evento.preventDefault();
+  limpiarMensajes();
+  ocultarTarjetaMensaje();
 
   const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value;
@@ -891,7 +976,7 @@ function mostrarTarjetaMensaje(titulo, texto, tipo) {
   }
 }
 
-function cerrarBienvenida() {
+function ocultarTarjetaMensaje() {
   const welcomeOverlay = document.getElementById('welcome-overlay');
 
   if (!welcomeOverlay) return;

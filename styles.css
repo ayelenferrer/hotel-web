@@ -1893,6 +1893,26 @@ footer {
   white-space: nowrap;
 }
 
+#tabla-reservas-personal td {
+  padding: 1rem 0.9rem;
+  color: var(--text);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.panel-table th:nth-child(7),
+.panel-table td:nth-child(7) {
+  width: 24%;
+}
+
+.panel-table th:nth-child(8),
+.panel-table td:nth-child(8) {
+  width: 28%;
+}
+
 #tabla-reservas-personal tbody tr:last-child td { border-bottom: none; }
 #tabla-reservas-personal tbody tr:nth-child(even) { background: #f7fafc; }
 #tabla-reservas-personal tbody tr:hover { background: var(--action-light); }
