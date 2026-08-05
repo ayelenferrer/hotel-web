@@ -1,9 +1,10 @@
 // Permite que este archivo funcione tanto en el navegador (donde HABITACIONES
 // ya existe como global gracias al <script> de catalogo.js) como en Jest/Node,
 // donde cada archivo se carga aislado con require() y HABITACIONES no existe.
-if (typeof require !== 'undefined' && typeof HABITACIONES === 'undefined') {
-  var { HABITACIONES } = require('./catalogo');
-}
+const HABITACIONES_RESERVAS =
+  typeof module !== 'undefined' && module.exports
+    ? require('./catalogo').HABITACIONES
+    : HABITACIONES;
 // ===========================
 // RESERVAS
 // ===========================
@@ -21,7 +22,7 @@ const PRECIOS_SERVICIOS = {
 };
 
 function obtenerHabitacionPorId(id) {
-  return HABITACIONES.find(function (h) { return h.id === id; });
+  return HABITACIONES_RESERVAS.find(function (h) { return h.id === id; });
 }
 
 function normalizarTexto(valor) {

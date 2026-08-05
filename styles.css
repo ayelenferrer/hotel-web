@@ -1088,20 +1088,21 @@ header {
   background: var(--white);
   box-shadow: 0 0 0 3px rgba(var(--action-rgb),.14);
 }
-.modal-box #form-opinion button {
+.modal-box #form-opinion > button[type="submit"] {
   width: 100%;
-  background: var(--action);
-  color: var(--white);
-  border: none;
   padding: 13px;
+  color: var(--white);
+  background: var(--action);
+  border: none;
   border-radius: var(--radius-sm);
   font-family: inherit;
-  font-size: .95rem;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background .25s;
+  transition: background 0.25s;
 }
-.modal-box #form-opinion button:hover {
+
+.modal-box #form-opinion > button[type="submit"]:hover {
   background: var(--action-hover);
 }
 
@@ -1322,3 +1323,423 @@ footer {
   color: var(--error);
 }
 
+/* =========================================
+   ESTRELLAS DEL FORMULARIO DE OPINIÓN
+   ========================================= */
+
+.modal-box #form-opinion .star-rating {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  width: max-content;
+}
+
+.modal-box #form-opinion .rating-star {
+  display: block;
+  flex: 0 0 38px;
+  width: 38px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+  height: 42px;
+  padding: 0 !important;
+  margin: 0 !important;
+  color: transparent !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.modal-box #form-opinion .rating-star:hover {
+  background: transparent !important;
+}
+
+.modal-box #form-opinion .rating-star span {
+  display: block;
+  width: 38px;
+  height: 42px;
+  color: transparent;
+  font-size: 2rem;
+  line-height: 42px;
+  text-align: center;
+
+  background: linear-gradient(
+    90deg,
+    var(--star) 0%,
+    var(--star) var(--fill, 0%),
+    #cbd5dc var(--fill, 0%),
+    #cbd5dc 100%
+  );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  transition: transform 0.15s ease;
+}
+
+.modal-box #form-opinion .rating-star:hover span {
+  transform: scale(1.08);
+}
+.modal-box #form-opinion .rating-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  color: var(--action) !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-size: 0.78rem !important;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.modal-box #form-opinion .rating-clear:hover {
+  color: var(--action-hover) !important;
+  background: transparent !important;
+  text-decoration: underline;
+}
+
+/* =========================================
+   RESTAURACIÓN VISUAL DEL PANEL ADMIN
+   ========================================= */
+
+.personal-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.personal-modal:not([hidden]) {
+  display: flex;
+}
+
+.personal-modal[hidden] {
+  display: none !important;
+}
+
+.personal-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(8, 28, 42, 0.68);
+  backdrop-filter: blur(4px);
+}
+
+.personal-modal-card {
+  position: relative;
+  z-index: 1;
+  width: min(1280px, 96vw);
+  max-height: calc(100vh - 3rem);
+  padding: 1.75rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--white);
+  border: 1px solid rgba(214, 228, 238, 0.8);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 70px rgba(8, 28, 42, 0.3);
+}
+/* Encabezado del panel */
+
+.personal-modal-card .panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.personal-modal-card .panel-header h2 {
+  margin: 0;
+  color: var(--primary);
+  font-size: 1.65rem;
+  line-height: 1.2;
+}
+
+.personal-modal-card .panel-subtitle {
+  margin: 0.35rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.personal-modal-card .panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+#btn-back-site {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 145px;
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  margin: 0;
+  white-space: nowrap;
+}
+/* Tabla del panel administrativo */
+
+#admin-section {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.personal-modal-card .panel-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+#tabla-reservas-personal {
+  width: 100%;
+  min-width: 1080px;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+#tabla-reservas-personal thead {
+  background: var(--primary);
+}
+
+#tabla-reservas-personal th {
+  padding: 0.9rem 0.8rem;
+  color: var(--white);
+  background: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+#tabla-reservas-personal td {
+  padding: 0.9rem 0.8rem;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+#tabla-reservas-personal tbody tr:last-child td {
+  border-bottom: none;
+}
+
+#tabla-reservas-personal tbody tr:nth-child(even) {
+  background: #f7fafc;
+}
+
+#tabla-reservas-personal tbody tr:hover {
+  background: var(--action-light);
+}
+
+#tabla-reservas-personal .panel-services-cell,
+#tabla-reservas-personal .panel-comments-cell {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#tabla-reservas-personal .panel-services-cell {
+  min-width: 200px;
+  max-width: 280px;
+}
+
+#tabla-reservas-personal .panel-comments-cell {
+  min-width: 150px;
+  max-width: 230px;
+}
+
+#tabla-reservas-personal .panel-action-cell {
+  min-width: 110px;
+  text-align: center;
+}
+/* Estados y acciones */
+
+#tabla-reservas-personal .estado-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 80px;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#tabla-reservas-personal .estado-badge.activa {
+  color: #176b43;
+  background: #dff5e9;
+}
+
+#tabla-reservas-personal .estado-badge.cancelada {
+  color: #a32d23;
+  background: #fde5e2;
+}
+
+#tabla-reservas-personal .admin-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 94px;
+  min-height: 38px;
+  padding: 0.45rem 0.75rem;
+  margin: 0;
+  color: var(--error);
+  background: var(--white);
+  border: 1.5px solid var(--error);
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+#tabla-reservas-personal .admin-cancel-btn:hover {
+  color: var(--white);
+  background: var(--error);
+}
+/* Panel administrativo móvil */
+
+@media (max-width: 767px) {
+  .personal-modal {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .personal-modal-card {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: 1rem;
+    border: none;
+    border-radius: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .personal-modal-card .panel-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+  }
+
+  .personal-modal-card .panel-header h2 {
+    font-size: 1.35rem;
+  }
+
+  .personal-modal-card .panel-subtitle {
+    font-size: 0.82rem;
+  }
+
+  .personal-modal-card .panel-actions {
+    width: 100%;
+  }
+
+  #btn-back-site {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .personal-modal-card .panel-table-wrapper {
+    overflow: visible;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+  }
+
+  #tabla-reservas-personal {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  #tabla-reservas-personal thead {
+    display: none;
+  }
+
+  #tabla-reservas-personal tbody {
+    display: grid;
+    width: 100%;
+    gap: 1rem;
+  }
+
+  #tabla-reservas-personal tr {
+    display: block;
+    width: 100%;
+    padding: 1rem;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+  }
+
+  #tabla-reservas-personal td {
+    display: grid;
+    grid-template-columns: minmax(90px, 34%) minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: start;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #tabla-reservas-personal td::before {
+    content: attr(data-label);
+    color: var(--text-muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  #tabla-reservas-personal td:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  #tabla-reservas-personal .panel-services-cell,
+  #tabla-reservas-personal .panel-comments-cell,
+  #tabla-reservas-personal .panel-action-cell {
+    min-width: 0;
+    max-width: none;
+    text-align: left;
+  }
+
+  #tabla-reservas-personal .admin-cancel-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+  }
+}

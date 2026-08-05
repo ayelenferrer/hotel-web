@@ -1,16 +1,18 @@
+const STORAGE_KEYS = {
+  currentUser: 'usuarioActual',
+  users: 'usuarios'
+};
+
 let reservaEnRevision = null;
 let reservaParaCancelar = null;
 
-// En el navegador, document existe y este bloque corre normalmente.
-// En Jest/Node, document no existe: se salta el registro de listeners
-// para poder hacer require("../app") y testear solo las funciones puras
-// de abajo (filaResumen, formatearServicios, obtenerTextoOpcion).
 if (typeof document !== 'undefined') {
-document.addEventListener('DOMContentLoaded', function () {
+  document.addEventListener('DOMContentLoaded', function () {
 
   renderHabitaciones();
   renderServicios();
   renderOpiniones();
+  inicializarCalificacion();
 
   const formRegister = document.getElementById('form-register');
   const formLogin = document.getElementById('form-login');
@@ -84,11 +86,72 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
+  const btnOpenPersonalInicial = document.getElementById(
+    'btn-open-personal'
+  );
+
+  if (btnOpenPersonalInicial) {
+    btnOpenPersonalInicial.hidden = true;
+    btnOpenPersonalInicial.style.display = 'none';
+  }
+
   restaurarSesion();
   actualizarBotonOpinion();
 
-});
-} // cierra if (typeof document !== 'undefined')
+  const btnBackSite = document.getElementById('btn-back-site');
+  const btnOpenPersonal = document.getElementById('btn-open-personal');
+
+  if (btnBackSite) {
+    btnBackSite.addEventListener('click', function () {
+      const usuarioActual = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser));
+      const sitioPublico = document.getElementById('sitio-publico');
+      const btnLoginNav = document.getElementById('btn-login-nav');
+      cerrarPanelPersonal();
+      if (sitioPublico) {
+        sitioPublico.style.display = '';
+      }
+      if (usuarioActual && usuarioActual.rol === 'admin') {
+        const btnLoginNav = document.getElementById(
+          'btn-login-nav'
+        );
+
+        const btnReservaNav = document.getElementById(
+          'btn-reserva-nav'
+        );
+
+        const btnLogoutPersonal = document.getElementById(
+          'btn-logout-personal'
+        );
+
+        if (btnLoginNav) {
+          btnLoginNav.style.display = 'none';
+        }
+
+        if (btnReservaNav) {
+          btnReservaNav.style.display = 'none';
+        }
+
+        if (btnLogoutPersonal) {
+          btnLogoutPersonal.hidden = false;
+          btnLogoutPersonal.style.display = 'inline-flex';
+        }
+
+        mostrarBotonPanelPersonal();
+      } else {
+        ocultarBotonPanelPersonal();
+      }
+    });
+  }
+
+  if (btnOpenPersonal) {
+    btnOpenPersonal.addEventListener('click', abrirPanelPersonal);
+  }
+  });
+}
+
+// ===========================
+// RESERVA — confirmación previa (RF06) + creación (T05)
+// ===========================
 
 function obtenerTextoOpcion(selectEl) {
   const opcion = selectEl.options[selectEl.selectedIndex];
@@ -148,10 +211,22 @@ function leerDatosFormularioReserva() {
 function manejarReserva(evento) {
   evento.preventDefault();
 
-  const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
+  const usuarioActual = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser));
+  if (usuarioActual && usuarioActual.rol === 'admin') {
+    mostrarMensaje(
+      'reserva-message',
+      'El cliente debe realizar la reserva.',
+      'error'
+    );
+    return;
+  }
 
   if (!usuarioActual || usuarioActual.rol !== 'cliente') {
-    mostrarTarjetaMensaje('Iniciá sesión', 'Necesitás iniciar sesión como cliente para poder reservar.', 'error');
+    mostrarMensaje(
+      'reserva-message',
+      'Necesitás iniciar sesión como cliente para reservar.',
+      'error'
+    );
     return;
   }
 
@@ -220,6 +295,10 @@ function mostrarResumenReserva(reserva) {
   document.getElementById('reserva-overlay').classList.remove('hidden');
 }
 
+// ===========================
+// CANCELACIÓN — compartida entre panel admin y "Mis reservas" (T06)
+// ===========================
+
 function abrirConfirmacionCancelacion(codigo) {
   const reserva = obtenerReservas().find(function (r) { return r.codigo === codigo; });
   if (!reserva) return;
@@ -259,49 +338,114 @@ function confirmarCancelacion() {
   );
 }
 
+// ===========================
+// LISTADOS — panel de personal (T07) y "Mis reservas" (T06, cliente)
+// ===========================
+
 function formatearServicios(servicios) {
   if (!servicios || servicios.length === 0) return '—';
   return servicios.map(function (s) { return s.nombre; }).join(', ');
 }
 
 function renderPanelPersonal() {
+  const usuarioActual = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser));
   const tbody = document.getElementById('panel-tbody');
   const tabla = document.getElementById('tabla-reservas-personal');
   const vacio = document.getElementById('panel-empty-msg');
-  if (!tbody) return;
+  const feedback = document.getElementById('admin-reservations-feedback');
+  if (!tbody || !tabla || !vacio) return;
+
+  if (!usuarioActual || usuarioActual.rol !== 'admin') {
+    tabla.hidden = true;
+    vacio.hidden = true;
+    if (feedback) {
+      feedback.hidden = false;
+    }
+    return;
+  }
+  if (feedback) {
+    feedback.hidden = true;
+  }
 
   const reservas = obtenerReservas();
 
   if (reservas.length === 0) {
     tbody.innerHTML = '';
-    tabla.classList.add('hidden');
-    vacio.classList.remove('hidden');
+    tabla.hidden = true;
+    vacio.hidden = false;
     return;
   }
 
-  tabla.classList.remove('hidden');
-  vacio.classList.add('hidden');
+  tabla.hidden = false;
+  vacio.hidden = true;
 
   tbody.innerHTML = reservas.map(function (reserva) {
     const estadoClase = reserva.estado === ESTADO_CANCELADA ? 'cancelada' : 'activa';
     const accion = reserva.estado === ESTADO_ACTIVA
-      ? '<button type="button" class="btn-login btn-cancelar-fila" data-codigo="' + reserva.codigo + '">Cancelar</button>'
+      ? '<button type="button" class="btn-login btn-cancelar-fila admin-cancel-btn" ' + 'data-codigo="' + reserva.codigo + '">' + 'Cancelar' + '</button>'
       : '—';
 
     return (
       '<tr>' +
-        '<td><span class="estado-badge ' + estadoClase + '">' + reserva.estado + '</span></td>' +
-        '<td>' + reserva.nombre + ' ' + reserva.apellido + '</td>' +
-        '<td>' + reserva.telefono + '</td>' +
-        '<td>' + reserva.huespedes + '</td>' +
-        '<td>' + reserva.fechaIngreso + '</td>' +
-        '<td>' + reserva.fechaSalida + '</td>' +
-        '<td>' + formatearServicios(reserva.servicios) + '</td>' +
-        '<td>' + (reserva.comentarios || '—') + '</td>' +
-        '<td>' + accion + '</td>' +
+      '<td data-label="Estado">' +
+      '<span class="estado-badge ' + estadoClase + '">' +
+      reserva.estado +
+      '</span>' +
+      '</td>' +
+      '<td data-label="Huésped">' +
+      reserva.nombre + ' ' + reserva.apellido +
+      '</td>' +
+      '<td data-label="Teléfono">' +
+      reserva.telefono +
+      '</td>' +
+      '<td data-label="Huéspedes">' +
+      reserva.huespedes +
+      '</td>' +
+      '<td data-label="Ingreso">' +
+      reserva.fechaIngreso +
+      '</td>' +
+      '<td data-label="Salida">' +
+      reserva.fechaSalida +
+      '</td>' +
+      '<td data-label="Servicios" class="panel-services-cell">' +
+      formatearServicios(reserva.servicios) +
+      '</td>' +
+      '<td data-label="Comentarios" class="panel-comments-cell">' +
+      (reserva.comentarios || '—') +
+      '</td>' +
+      '<td data-label="Acción" class="panel-action-cell">' +
+      accion +
+      '</td>' +
       '</tr>'
     );
   }).join('');
+  const tablaWrapper = tabla.closest(
+    '.panel-table-wrapper'
+  );
+
+  if (tablaWrapper) {
+    tablaWrapper.scrollLeft = 0;
+  }
+}
+
+function mostrarBotonPanelPersonal() {
+  const btnOpenPersonal =
+    document.getElementById('btn-open-personal');
+
+  if (!btnOpenPersonal) return;
+
+  btnOpenPersonal.hidden = false;
+  btnOpenPersonal.style.display = 'inline-block';
+}
+
+function ocultarBotonPanelPersonal() {
+  const btnOpenPersonal =
+    document.getElementById('btn-open-personal');
+
+  if (!btnOpenPersonal) return;
+
+  btnOpenPersonal.hidden = true;
+  btnOpenPersonal.style.display = 'none';
 }
 
 function renderMisReservas() {
@@ -310,7 +454,8 @@ function renderMisReservas() {
   const vacio = document.getElementById('mis-reservas-empty');
   if (!tbody) return;
 
-  const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
+  const usuarioActual = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser));
+
   if (!usuarioActual || usuarioActual.rol !== 'cliente') return;
 
   const reservas = obtenerReservasDeCliente(usuarioActual.email);
@@ -333,17 +478,45 @@ function renderMisReservas() {
 
     return (
       '<tr>' +
-        '<td>' + reserva.codigo + '</td>' +
-        '<td>' + reserva.habitacionNombre + '</td>' +
-        '<td>' + reserva.fechaIngreso + '</td>' +
-        '<td>' + reserva.fechaSalida + '</td>' +
-        '<td>USD ' + reserva.total + '</td>' +
-        '<td><span class="estado-badge ' + estadoClase + '">' + reserva.estado + '</span></td>' +
-        '<td>' + accion + '</td>' +
+      '<td data-label="Código">' +
+      reserva.codigo +
+      '</td>' +
+
+      '<td data-label="Habitación">' +
+      reserva.habitacionNombre +
+      '</td>' +
+
+      '<td data-label="Ingreso">' +
+      reserva.fechaIngreso +
+      '</td>' +
+
+      '<td data-label="Salida">' +
+      reserva.fechaSalida +
+      '</td>' +
+
+      '<td data-label="Total">' +
+      'USD ' + reserva.total +
+      '</td>' +
+
+      '<td data-label="Estado">' +
+      '<span class="estado-badge ' +
+      estadoClase +
+      '">' +
+      reserva.estado +
+      '</span>' +
+      '</td>' +
+
+      '<td data-label="Acción">' +
+      accion +
+      '</td>' +
       '</tr>'
     );
   }).join('');
 }
+
+// ===========================
+// CATÁLOGO (T02)
+// ===========================
 
 function renderHabitaciones() {
   const contenedor = document.getElementById('rooms-container');
@@ -356,15 +529,15 @@ function renderHabitaciones() {
 
     return (
       '<div class="room-slide">' +
-        '<div class="room-card">' +
-          '<img src="' + habitacion.imagen + '" alt="' + habitacion.nombre + '">' +
-          '<div class="room-content">' +
-            '<h3>' + habitacion.nombre + '</h3>' +
-            '<p>' + habitacion.descripcion + '</p>' +
-            '<div class="price">USD ' + habitacion.precio + ' / noche</div>' +
-            '<div class="room-features">' + features + '</div>' +
-          '</div>' +
-        '</div>' +
+      '<div class="room-card">' +
+      '<img src="' + habitacion.imagen + '" alt="' + habitacion.nombre + '">' +
+      '<div class="room-content">' +
+      '<h3>' + habitacion.nombre + '</h3>' +
+      '<p>' + habitacion.descripcion + '</p>' +
+      '<div class="price">USD ' + habitacion.precio + ' / noche</div>' +
+      '<div class="room-features">' + features + '</div>' +
+      '</div>' +
+      '</div>' +
       '</div>'
     );
   }).join('');
@@ -381,15 +554,38 @@ function renderServicios() {
 
     return (
       '<div class="service-item">' +
-        badge +
-        '<div class="service-icon"><i class="fa-solid ' + servicio.icon + '"></i></div>' +
-        '<div class="service-body">' +
-          '<h3>' + servicio.nombre + '</h3>' +
-          '<p>' + servicio.descripcion + '</p>' +
-        '</div>' +
+      badge +
+      '<div class="service-icon"><i class="fa-solid ' + servicio.icon + '"></i></div>' +
+      '<div class="service-body">' +
+      '<h3>' + servicio.nombre + '</h3>' +
+      '<p>' + servicio.descripcion + '</p>' +
+      '</div>' +
       '</div>'
     );
   }).join('');
+}
+
+// ===========================
+// OPINIONES (T08)
+// ===========================
+
+function generarEstrellasHTML(valor) {
+  let estrellas = '';
+
+  for (let i = 1; i <= 5; i++) {
+    if (valor >= i) {
+      estrellas +=
+        '<i class="fa-solid fa-star"></i>';
+    } else if (valor >= i - 0.5) {
+      estrellas +=
+        '<i class="fa-solid fa-star-half-stroke"></i>';
+    } else {
+      estrellas +=
+        '<i class="fa-regular fa-star"></i>';
+    }
+  }
+
+  return estrellas;
 }
 
 function renderOpiniones() {
@@ -399,13 +595,13 @@ function renderOpiniones() {
   const opiniones = obtenerOpiniones();
 
   contenedor.innerHTML = opiniones.map(function (op) {
-    const estrellas = '★'.repeat(op.estrellas) + '☆'.repeat(5 - op.estrellas);
+    const estrellas = generarEstrellasHTML(Number(op.estrellas));
     return (
       '<div class="review-card">' +
-        '<div class="stars">' + estrellas + '</div>' +
-        '<h4>' + op.nombre + '</h4>' +
-        '<p>' + op.comentario + '</p>' +
-        '<div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>' +
+      '<div class="stars">' + estrellas + '</div>' +
+      '<h4>' + op.nombre + '</h4>' +
+      '<p>' + op.comentario + '</p>' +
+      '<div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>' +
       '</div>'
     );
   }).join('');
@@ -438,16 +634,86 @@ function actualizarBotonOpinion() {
   const boton = document.getElementById('reviews-cta');
   if (!boton) return;
 
-  const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
+  const usuarioActual = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser));
   const puedeOpinar = usuarioActual && usuarioActual.rol === 'cliente' && clientePuedeOpinar(usuarioActual.email);
 
   boton.classList.toggle('hidden', !puedeOpinar);
 }
 
+function actualizarEstrellas(valor) {
+  const estrellas = document.querySelectorAll(
+    '.rating-star'
+  );
+
+  const campoEstrellas = document.getElementById(
+    'opinion-estrellas'
+  );
+
+  const textoValor = document.getElementById(
+    'rating-value'
+  );
+
+  const starRating = document.getElementById(
+    'star-rating'
+  );
+
+  estrellas.forEach(function (estrella) {
+    const numero = Number(estrella.dataset.star);
+
+    if (valor >= numero) {
+      estrella.style.setProperty('--fill', '100%');
+    } else if (valor === numero - 0.5) {
+      estrella.style.setProperty('--fill', '50%');
+    } else {
+      estrella.style.setProperty('--fill', '0%');
+    }
+  });
+
+  campoEstrellas.value = String(valor);
+  textoValor.textContent = valor + ' de 5';
+
+  starRating.setAttribute(
+    'aria-valuenow',
+    String(valor)
+  );
+
+  starRating.setAttribute(
+    'aria-valuetext',
+    valor + ' de 5 estrellas'
+  );
+}
+
+function inicializarCalificacion() {
+  const estrellas = document.querySelectorAll('.rating-star');
+  const btnLimpiar = document.getElementById('rating-clear');
+
+  estrellas.forEach(function (estrella) {
+    estrella.addEventListener('click', function (evento) {
+      const numero = Number(estrella.dataset.star);
+      const posicion = estrella.getBoundingClientRect();
+
+      const esMitad =
+        evento.clientX - posicion.left < posicion.width / 2;
+
+      const valor = Math.max(1,esMitad ? numero - 0.5 : numero);
+
+      actualizarEstrellas(valor);
+    });
+  });
+
+  if (btnLimpiar) {
+    btnLimpiar.addEventListener('click', function () {
+      actualizarEstrellas(1);
+    });
+  }
+
+  actualizarEstrellas(1);
+}
+
 function manejarOpinion(evento) {
   evento.preventDefault();
 
-  const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
+  const usuarioActual = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser));
 
   if (!usuarioActual || usuarioActual.rol !== 'cliente') {
     mostrarMensaje('opinion-message', 'Iniciá sesión como cliente para dejar tu opinión.', 'error');
@@ -479,19 +745,27 @@ function manejarOpinion(evento) {
 
   document.getElementById('opinion-toggle').checked = false;
   document.getElementById('form-opinion').reset();
+  actualizarEstrellas(1);
   document.getElementById('opinion-message').textContent = '';
   document.getElementById('opinion-message').className = 'form-message';
 
   mostrarTarjetaMensaje('¡Gracias!', 'Tu opinión fue publicada con éxito.', 'success');
 }
 
+// ===========================
+// LOGIN / REGISTRO
+// ===========================
+
 function obtenerUsuarios() {
-  const datos = localStorage.getItem('usuarios');
+  const datos = localStorage.getItem(STORAGE_KEYS.users);
   return datos ? JSON.parse(datos) : [];
 }
 
 function guardarUsuarios(usuarios) {
-  localStorage.setItem('usuarios', JSON.stringify(usuarios));
+  localStorage.setItem(
+    STORAGE_KEYS.users,
+    JSON.stringify(usuarios)
+  );
 }
 
 function mostrarMensaje(idMensaje, texto, tipo) {
@@ -553,33 +827,55 @@ function manejarLogin(evento) {
   const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value;
 
+  if (!email || !password) {
+    mostrarMensaje(
+      'login-message',
+      'Ingresá tu correo y contraseña.',
+      'error'
+    );
+    return;
+  }
+  // Login del administrador
   if (esCredencialAdmin(email, password)) {
-    localStorage.setItem('usuarioActual', JSON.stringify({
+    const usuarioActual = {
       rol: 'admin',
       nombre: 'Administrador'
-    }));
+    };
+
+    localStorage.setItem(
+      STORAGE_KEYS.currentUser,
+      JSON.stringify(usuarioActual)
+    );
 
     cerrarModalLogin();
-    mostrarTarjetaMensaje('Bienvenido', 'Accediste al panel de administración.', 'success');
+    mostrarTarjetaMensaje(
+      'Bienvenido',
+      'Accediste al panel de administración.',
+      'success');
+    actualizarNavSegunSesion(usuarioActual);
     actualizarBotonOpinion();
     return;
   }
 
+  // Login de cliente
   const usuarios = obtenerUsuarios();
   const resultado = iniciarSesionCliente(email, password, usuarios);
 
   if (!resultado.ok) {
-    mostrarTarjetaMensaje('Acceso denegado', 'Correo o contraseña incorrectos. Intentá nuevamente.', 'error');
+    mostrarMensaje('login-message', 'Correo o contraseña incorrectos. Intentá nuevamente.', 'error');
     return;
   }
 
-  resultado.cliente.rol = 'cliente';
-  localStorage.setItem('usuarioActual', JSON.stringify(resultado.cliente));
+  const usuarioActual = resultado.cliente;
+  usuarioActual.rol = 'cliente';
+
+  localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(usuarioActual));
   cerrarModalLogin();
 
   mostrarTarjetaMensaje('Bienvenido', 'Hola ' + resultado.cliente.nombre + '.', 'success');
+  actualizarNavSegunSesion(usuarioActual);
   actualizarBotonOpinion();
-  precargarDatosReserva(resultado.cliente);
+  precargarDatosReserva(usuarioActual);
 }
 
 function cerrarModalLogin() {
@@ -592,7 +888,13 @@ function mostrarTarjetaMensaje(titulo, texto, tipo) {
   tipo = tipo || 'success';
 
   document.getElementById('welcome-title').textContent = titulo;
-  document.getElementById('welcome-text').textContent = texto;
+  const welcomeText = document.getElementById('welcome-text');
+  welcomeText.textContent = texto;
+  welcomeText.hidden = !texto;
+
+  const welcomeOverlay = document.getElementById('welcome-overlay');
+  welcomeOverlay.hidden = false;
+  welcomeOverlay.classList.remove('hidden');
 
   const icono = document.getElementById('welcome-icon');
   if (icono) {
@@ -601,60 +903,193 @@ function mostrarTarjetaMensaje(titulo, texto, tipo) {
       ? '<i class="fa-solid fa-triangle-exclamation"></i>'
       : '<i class="fa-solid fa-check"></i>';
   }
-
-  document.getElementById('welcome-overlay').classList.remove('hidden');
 }
 
 function cerrarBienvenida() {
-  document.getElementById('welcome-overlay').classList.add('hidden');
+  const welcomeOverlay = document.getElementById('welcome-overlay');
 
-  const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
+  if (!welcomeOverlay) return;
 
-  if (!usuarioActual) return;
+  welcomeOverlay.classList.add('hidden');
+  welcomeOverlay.hidden = true;
+}
 
-  actualizarNavSegunSesion(usuarioActual);
+function abrirPanelPersonal() {
+  const usuarioActual = JSON.parse(
+    localStorage.getItem(STORAGE_KEYS.currentUser)
+  );
+
+  if (!usuarioActual || usuarioActual.rol !== 'admin') {
+    return;
+  }
+
+  const panel = document.getElementById('personal-modal');
+  const adminSection = document.getElementById('admin-section');
+  const feedback = document.getElementById(
+    'admin-reservations-feedback'
+  );
+
+  if (!panel || !adminSection) return;
+
+  panel.hidden = false;
+  panel.style.removeProperty('display');
+  panel.setAttribute('aria-hidden', 'false');
+
+  adminSection.hidden = false;
+  adminSection.style.removeProperty('display');
+
+  if (feedback) {
+    feedback.hidden = true;
+  }
+
+  renderPanelPersonal();
+}
+
+
+function cerrarPanelPersonal() {
+  const panel = document.getElementById('personal-modal');
+
+  if (!panel) return;
+
+  panel.hidden = true;
+  panel.setAttribute('aria-hidden', 'true');
 }
 
 function actualizarNavSegunSesion(usuarioActual) {
-  if (usuarioActual.rol === 'admin') {
-    document.getElementById('sitio-publico').style.display = 'none';
-    document.getElementById('panel-personal').classList.remove('hidden');
-    renderPanelPersonal();
-  } else {
-    document.getElementById('btn-login-nav').style.display = 'none';
-    document.getElementById('usuario-nav').style.display = 'flex';
-    document.getElementById('nombre-usuario').textContent =
-      'Hola, ' + usuarioActual.nombre + ' 👋';
-    document.getElementById('nav-mis-reservas').classList.remove('hidden');
-    document.getElementById('mis-reservas').classList.remove('hidden');
-    renderMisReservas();
+  const sitioPublico = document.getElementById('sitio-publico');
+  const btnOpenPersonal = document.getElementById('btn-open-personal');
+  const btnLoginNav = document.getElementById('btn-login-nav');
+  const usuarioNav = document.getElementById('usuario-nav');
+  const nombreUsuario = document.getElementById('nombre-usuario');
+  const navMisReservas = document.getElementById('nav-mis-reservas');
+  const misReservas = document.getElementById('mis-reservas');
+
+  if (!usuarioActual) {
+    const btnLogoutPersonal = document.getElementById('btn-logout-personal');
+    const btnReservaNav = document.getElementById('btn-reserva-nav');
+
+    if (sitioPublico) sitioPublico.style.removeProperty('display');
+    if (btnOpenPersonal) btnOpenPersonal.hidden = true;
+    if (btnLoginNav) btnLoginNav.style.removeProperty('display');
+    if (btnReservaNav) btnReservaNav.style.removeProperty('display');
+    if (btnLogoutPersonal) btnLogoutPersonal.hidden = true;
+    if (usuarioNav) usuarioNav.style.display = 'none';
+    if (navMisReservas) navMisReservas.classList.add('hidden');
+    if (misReservas) misReservas.classList.add('hidden');
+    return;
   }
+
+  if (usuarioActual.rol === 'admin') {
+    const btnLogoutPersonal = document.getElementById(
+      'btn-logout-personal'
+    );
+
+    const btnReservaNav = document.getElementById(
+      'btn-reserva-nav'
+    );
+
+    if (btnLoginNav) {
+      btnLoginNav.style.display = 'none';
+    }
+
+    if (btnReservaNav) {
+      btnReservaNav.style.display = 'none';
+    }
+
+    if (btnLogoutPersonal) {
+      btnLogoutPersonal.hidden = false;
+      btnLogoutPersonal.style.display = 'inline-flex';
+    }
+
+    ocultarBotonPanelPersonal();
+    abrirPanelPersonal();
+
+    if (sitioPublico) {
+      sitioPublico.style.display = 'none';
+    }
+
+    return;
+  }
+
+  if (btnOpenPersonal) {
+    btnOpenPersonal.hidden = true;
+    btnOpenPersonal.style.display = 'none';
+  }
+
+  if (btnLoginNav) {
+    btnLoginNav.style.display = 'none';
+  }
+
+  if (usuarioNav) {
+    usuarioNav.style.display = 'flex';
+  }
+
+  if (nombreUsuario) {
+    nombreUsuario.textContent =
+      'Hola, ' + usuarioActual.nombre;
+  }
+
+  if (navMisReservas) {
+    navMisReservas.classList.remove('hidden');
+  }
+
+  if (misReservas) {
+    misReservas.classList.remove('hidden');
+  }
+
+  renderMisReservas();
 }
 
 function cerrarSesionPersonal() {
-  localStorage.removeItem('usuarioActual');
+  localStorage.removeItem(STORAGE_KEYS.currentUser);
 
-  document.getElementById('panel-personal').classList.add('hidden');
-  document.getElementById('sitio-publico').style.display = 'block';
+  cerrarPanelPersonal();
+  ocultarBotonPanelPersonal();
 
-  document.getElementById('btn-login-nav').style.display = 'inline-block';
-  document.getElementById('usuario-nav').style.display = 'none';
-  document.getElementById('nav-mis-reservas').classList.add('hidden');
-  document.getElementById('mis-reservas').classList.add('hidden');
+  const sitioPublico = document.getElementById('sitio-publico');
+  const btnLoginNav = document.getElementById('btn-login-nav');
+  const usuarioNav = document.getElementById('usuario-nav');
+  const navMisReservas = document.getElementById('nav-mis-reservas');
+  const misReservas = document.getElementById('mis-reservas');
+  const btnLogoutPersonal = document.getElementById('btn-logout-personal');
+  const btnReservaNav = document.getElementById('btn-reserva-nav');
+  if (sitioPublico) {
+    sitioPublico.style.display = '';
+  }
+  if (btnLoginNav) {
+    btnLoginNav.style.removeProperty('display');
+  }
+  if (btnLogoutPersonal) {
+    btnLogoutPersonal.hidden = true;
+    btnLogoutPersonal.style.removeProperty('display');
+  }
+
+  if (btnReservaNav) {
+    btnReservaNav.style.removeProperty('display');
+  }
+
+  if (usuarioNav) {
+    usuarioNav.style.display = 'none';
+  }
+  if (navMisReservas) {
+    navMisReservas.classList.add('hidden');
+  }
+  if (misReservas) {
+    misReservas.classList.add('hidden');
+  }
 
   limpiarMensajes();
   actualizarBotonOpinion();
 }
 
 function restaurarSesion() {
-  const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
-
-  if (!usuarioActual) {
-    return;
-  }
+  const usuarioActual = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser));
 
   actualizarNavSegunSesion(usuarioActual);
-  precargarDatosReserva(usuarioActual);
+
+  if (usuarioActual && usuarioActual.rol === 'cliente') {
+    precargarDatosReserva(usuarioActual);
+  }
 }
 
 if (typeof module !== "undefined") {
