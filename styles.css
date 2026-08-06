@@ -1180,44 +1180,32 @@ header {
   transform: scale(1.08);
 }
 
+#opinion-nombre[readonly] {
+  color: var(--text);
+  background: #eef3f6;
+  border-color: var(--border);
+  cursor: default;
+}
+
+#opinion-nombrefocus {
+  background: #eef3f6;
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+/* Resultado y restablecimiento de calificación */
 .rating-result {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 0.75rem;
+  width: 100%;
   margin-top: 0.35rem;
 }
 
 #rating-value {
   color: var(--text-muted);
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 500;
   line-height: 1.4;
-}
-
-.modal-box #form-opinion .rating-clear {
-  display: inline-flex;
-  align-items: center;
-  width: auto !important;
-  min-width: 0 !important;
-  height: auto !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  color: var(--action) !important;
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  font-size: 0.75rem !important;
-  font-weight: 600;
-  line-height: 1.4;
-  cursor: pointer;
-}
-
-.modal-box #form-opinion .rating-clear:hover {
-  color: var(--action-hover) !important;
-  background: transparent !important;
-  text-decoration: underline;
 }
 
 .modal-box #form-opinion > button[type="submit"] {
@@ -1876,3 +1864,28 @@ footer {
   }
 }
 
+/* Botones administrativos centrados en mobile */
+
+.nav-actions {
+  align-items: stretch;
+}
+
+#btn-open-personal,
+#btn-logout-personal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 44px;
+  margin: 0;
+  padding: 0 1rem;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+#btn-open-personal[hidden],
+#btn-logout-personal[hidden] {
+  display: none !important;
+}

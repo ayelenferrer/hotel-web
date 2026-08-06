@@ -630,6 +630,26 @@ function actualizarLimitesCarrusel() {
   carrusel.classList.toggle('at-end', alFinal);
 }
 
+function precargarNombreOpinion(usuarioActual) {
+  const campoNombre = document.getElementById(
+    'opinion-nombre'
+  );
+
+  if (!campoNombre) return;
+
+  if (
+    usuarioActual &&
+    usuarioActual.rol === 'cliente'
+  ) {
+    campoNombre.value = usuarioActual.nombre || '';
+    campoNombre.readOnly = true;
+    return;
+  }
+
+  campoNombre.value = '';
+  campoNombre.readOnly = false;
+}
+
 function actualizarBotonOpinion() {
   const boton = document.getElementById('reviews-cta');
   if (!boton) return;
@@ -685,7 +705,6 @@ function actualizarEstrellas(valor) {
 
 function inicializarCalificacion() {
   const estrellas = document.querySelectorAll('.rating-star');
-  const btnLimpiar = document.getElementById('rating-clear');
 
   estrellas.forEach(function (estrella) {
     estrella.addEventListener('click', function (evento) {
@@ -700,13 +719,6 @@ function inicializarCalificacion() {
       actualizarEstrellas(valor);
     });
   });
-
-  if (btnLimpiar) {
-    btnLimpiar.addEventListener('click', function () {
-      actualizarEstrellas(1);
-    });
-  }
-
   actualizarEstrellas(1);
 }
 
@@ -746,6 +758,7 @@ function manejarOpinion(evento) {
   document.getElementById('opinion-toggle').checked = false;
   document.getElementById('form-opinion').reset();
   actualizarEstrellas(1);
+  precargarNombreOpinion(usuarioActual);
   document.getElementById('opinion-message').textContent = '';
   document.getElementById('opinion-message').className = 'form-message';
 
@@ -873,6 +886,7 @@ function manejarLogin(evento) {
   actualizarNavSegunSesion(usuarioActual);
   actualizarBotonOpinion();
   precargarDatosReserva(usuarioActual);
+  precargarNombreOpinion(usuarioActual);
 }
 
 function cerrarModalLogin() {
@@ -1039,7 +1053,7 @@ function cerrarSesionPersonal() {
   if (formReserva) {
     formReserva.reset();
   }
-
+  precargarNombreOpinion(null);
   mostrarMensaje('reserva-message', '', '');
 
   cerrarPanelPersonal();
@@ -1088,6 +1102,7 @@ function restaurarSesion() {
 
   if (usuarioActual && usuarioActual.rol === 'cliente') {
     precargarDatosReserva(usuarioActual);
+    precargarNombreOpinion(usuarioActual);
   }
 }
 
