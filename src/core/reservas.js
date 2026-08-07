@@ -2,7 +2,7 @@
 // ya existe como global gracias al <script> de catalogo.js) como en Jest/Node,
 // donde cada archivo se carga aislado con require() y HABITACIONES no existe.
 if (typeof require !== 'undefined' && typeof HABITACIONES === 'undefined') {
-  var { HABITACIONES } = require('./catalogo');
+  HABITACIONES = require('./catalogo').HABITACIONES;
 }
 // ===========================
 // RESERVAS

@@ -1303,6 +1303,76 @@ footer {
   font-size: .78rem;
 }
 
+/* ===== TABLAS EN MOBILE → TARJETAS ===== */
+/* Debajo de 640px, la tabla deja de ser una tira horizontal con scroll
+   y pasa a mostrarse como una lista de tarjetas apiladas: se oculta el
+   thead y cada celda muestra su propia etiqueta (data-label) a la
+   izquierda del valor. */
+@media (max-width: 640px) {
+  .panel-table-wrapper {
+    overflow-x: visible;
+  }
+
+  .panel-table {
+    border: 0;
+  }
+
+  .panel-table thead {
+    display: none;
+  }
+
+  .panel-table tbody {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .panel-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: .35rem;
+    padding: 1rem 1.1rem;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .panel-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+    white-space: normal;
+    text-align: right;
+    border-bottom: none;
+    padding: .3rem 0;
+  }
+
+  .panel-table tbody td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    color: var(--primary);
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .panel-table tbody td:last-child {
+    justify-content: flex-end;
+    padding-top: .6rem;
+    border-top: 1px solid var(--border);
+    margin-top: .3rem;
+  }
+
+  .panel-table tbody td:last-child::before {
+    content: '';
+  }
+
+  .panel-table .btn-cancelar-fila {
+    width: 100%;
+    text-align: center;
+  }
+}
+
 /* ===== ESTADO DE RESERVA ===== */
 .estado-badge {
   display: inline-block;
@@ -1321,4 +1391,3 @@ footer {
   background: var(--error-light);
   color: var(--error);
 }
-

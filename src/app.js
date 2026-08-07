@@ -1,6 +1,22 @@
 let reservaEnRevision = null;
 let reservaParaCancelar = null;
 
+// La reserva pendiente se guarda en sessionStorage (no en una variable)
+// para que no se pierda si la página se recarga entre que el visitante
+// llena el form y termina de registrarse/loguearse.
+function guardarReservaPendiente(datos) {
+  sessionStorage.setItem('reservaPendiente', JSON.stringify(datos));
+}
+
+function obtenerReservaPendiente() {
+  const datos = sessionStorage.getItem('reservaPendiente');
+  return datos ? JSON.parse(datos) : null;
+}
+
+function limpiarReservaPendiente() {
+  sessionStorage.removeItem('reservaPendiente');
+}
+
 // En el navegador, document existe y este bloque corre normalmente.
 // En Jest/Node, document no existe: se salta el registro de listeners
 // para poder hacer require("../app") y testear solo las funciones puras
@@ -90,6 +106,10 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 } // cierra if (typeof document !== 'undefined')
 
+// ===========================
+// HELPERS DE UI
+// ===========================
+
 function obtenerTextoOpcion(selectEl) {
   const opcion = selectEl.options[selectEl.selectedIndex];
   return opcion ? opcion.textContent : '';
@@ -98,6 +118,145 @@ function obtenerTextoOpcion(selectEl) {
 function filaResumen(etiqueta, valor) {
   return '<div class="reserva-resumen-row"><span>' + etiqueta + '</span><span>' + valor + '</span></div>';
 }
+
+function formatearServicios(servicios) {
+  if (!servicios || servicios.length === 0) return '—';
+  return servicios.map(function (s) { return s.nombre; }).join(', ');
+}
+
+function mostrarMensaje(idMensaje, texto, tipo) {
+  const el = document.getElementById(idMensaje);
+  if (!el) return;
+  el.textContent = texto;
+  el.className = 'form-message' + (tipo ? ' ' + tipo : '');
+}
+
+function limpiarMensajes() {
+  const login = document.getElementById('login-message');
+  const register = document.getElementById('register-message');
+  if (login) {
+    login.textContent = '';
+    login.className = 'form-message';
+  }
+  if (register) {
+    register.textContent = '';
+    register.className = 'form-message';
+  }
+}
+
+function mostrarTarjetaMensaje(titulo, texto, tipo) {
+  tipo = tipo || 'success';
+
+  document.getElementById('welcome-title').textContent = titulo;
+  document.getElementById('welcome-text').textContent = texto;
+
+  const icono = document.getElementById('welcome-icon');
+  if (icono) {
+    icono.className = 'welcome-icon ' + tipo;
+    icono.innerHTML = tipo === 'error'
+      ? '<i class="fa-solid fa-triangle-exclamation"></i>'
+      : '<i class="fa-solid fa-check"></i>';
+  }
+
+  document.getElementById('welcome-overlay').classList.remove('hidden');
+}
+
+// ===========================
+// CATÁLOGO / OPINIONES (RENDER PÚBLICO)
+// ===========================
+
+function renderHabitaciones() {
+  const contenedor = document.getElementById('rooms-container');
+  if (!contenedor) return;
+
+  contenedor.innerHTML = HABITACIONES.map(function (habitacion) {
+    const features = habitacion.caracteristicas.map(function (f) {
+      return '<span class="room-feat"><i class="fa-solid ' + f.icon + '"></i> ' + f.label + '</span>';
+    }).join('');
+
+    return (
+      '<div class="room-slide">' +
+        '<div class="room-card">' +
+          '<img src="' + habitacion.imagen + '" alt="' + habitacion.nombre + '">' +
+          '<div class="room-content">' +
+            '<h3>' + habitacion.nombre + '</h3>' +
+            '<p>' + habitacion.descripcion + '</p>' +
+            '<div class="price">USD ' + habitacion.precio + ' / noche</div>' +
+            '<div class="room-features">' + features + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join('');
+}
+
+function renderServicios() {
+  const contenedor = document.getElementById('services-container');
+  if (!contenedor) return;
+
+  contenedor.innerHTML = SERVICIOS.map(function (servicio) {
+    const badge = servicio.costo === 0
+      ? '<span class="service-badge included">Incluido</span>'
+      : '<span class="service-badge paid">+USD ' + servicio.costo + '</span>';
+
+    return (
+      '<div class="service-item">' +
+        badge +
+        '<div class="service-icon"><i class="fa-solid ' + servicio.icon + '"></i></div>' +
+        '<div class="service-body">' +
+          '<h3>' + servicio.nombre + '</h3>' +
+          '<p>' + servicio.descripcion + '</p>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join('');
+}
+
+function renderOpiniones() {
+  const contenedor = document.getElementById('reviews-container');
+  if (!contenedor) return;
+
+  const opiniones = obtenerOpiniones();
+
+  contenedor.innerHTML = opiniones.map(function (op) {
+    const estrellas = '★'.repeat(op.estrellas) + '☆'.repeat(5 - op.estrellas);
+    return (
+      '<div class="review-card">' +
+        '<div class="stars">' + estrellas + '</div>' +
+        '<h4>' + op.nombre + '</h4>' +
+        '<p>' + op.comentario + '</p>' +
+        '<div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>' +
+      '</div>'
+    );
+  }).join('');
+
+  actualizarLimitesCarrusel();
+}
+
+function desplazarOpiniones(direccion) {
+  const contenedor = document.getElementById('reviews-container');
+  const tarjeta = contenedor.querySelector('.review-card');
+  if (!tarjeta) return;
+
+  const ancho = tarjeta.getBoundingClientRect().width + 24;
+  contenedor.scrollBy({ left: direccion * ancho, behavior: 'smooth' });
+}
+
+function actualizarLimitesCarrusel() {
+  const carrusel = document.querySelector('.reviews-carousel');
+  const contenedor = document.getElementById('reviews-container');
+  if (!carrusel || !contenedor) return;
+
+  const alInicio = contenedor.scrollLeft <= 4;
+  const alFinal = contenedor.scrollLeft + contenedor.clientWidth >= contenedor.scrollWidth - 4;
+
+  carrusel.classList.toggle('at-start', alInicio);
+  carrusel.classList.toggle('at-end', alFinal);
+}
+
+// ===========================
+// RESERVAS
+// ===========================
 
 function precargarDatosReserva(usuarioActual) {
   if (!usuarioActual || usuarioActual.rol !== 'cliente') return;
@@ -150,8 +309,18 @@ function manejarReserva(evento) {
 
   const usuarioActual = JSON.parse(localStorage.getItem('usuarioActual'));
 
+  // Si todavía no hay sesión de cliente, no se pierde lo que cargó:
+  // se guarda como reserva pendiente y se lo manda a crear la cuenta.
+  // Cuando después haga login, manejarLogin() retoma estos datos.
   if (!usuarioActual || usuarioActual.rol !== 'cliente') {
-    mostrarTarjetaMensaje('Iniciá sesión', 'Necesitás iniciar sesión como cliente para poder reservar.', 'error');
+    const datosPendientes = leerDatosFormularioReserva();
+    guardarReservaPendiente(datosPendientes);
+    document.getElementById('register-nombre').value = (datosPendientes.nombre + ' ' + datosPendientes.apellido).trim();
+    document.getElementById('register-email').value = datosPendientes.correo;
+    document.getElementById('register-telefono').value = datosPendientes.telefono;
+    document.getElementById('tab-register').checked = true;
+    document.getElementById('modal-toggle').checked = true;
+    mostrarMensaje('register-message', 'Guardamos los datos de tu reserva. Registrate (o iniciá sesión si ya tenés cuenta) para confirmarla.', 'error');
     return;
   }
 
@@ -259,11 +428,6 @@ function confirmarCancelacion() {
   );
 }
 
-function formatearServicios(servicios) {
-  if (!servicios || servicios.length === 0) return '—';
-  return servicios.map(function (s) { return s.nombre; }).join(', ');
-}
-
 function renderPanelPersonal() {
   const tbody = document.getElementById('panel-tbody');
   const tabla = document.getElementById('tabla-reservas-personal');
@@ -290,14 +454,14 @@ function renderPanelPersonal() {
 
     return (
       '<tr>' +
-        '<td><span class="estado-badge ' + estadoClase + '">' + reserva.estado + '</span></td>' +
-        '<td>' + reserva.nombre + ' ' + reserva.apellido + '</td>' +
-        '<td>' + reserva.telefono + '</td>' +
-        '<td>' + reserva.huespedes + '</td>' +
-        '<td>' + reserva.fechaIngreso + '</td>' +
-        '<td>' + reserva.fechaSalida + '</td>' +
-        '<td>' + formatearServicios(reserva.servicios) + '</td>' +
-        '<td>' + (reserva.comentarios || '—') + '</td>' +
+        '<td data-label="Estado"><span class="estado-badge ' + estadoClase + '">' + reserva.estado + '</span></td>' +
+        '<td data-label="Huésped">' + reserva.nombre + ' ' + reserva.apellido + '</td>' +
+        '<td data-label="Teléfono">' + reserva.telefono + '</td>' +
+        '<td data-label="Huéspedes">' + reserva.huespedes + '</td>' +
+        '<td data-label="Ingreso">' + reserva.fechaIngreso + '</td>' +
+        '<td data-label="Salida">' + reserva.fechaSalida + '</td>' +
+        '<td data-label="Servicios">' + formatearServicios(reserva.servicios) + '</td>' +
+        '<td data-label="Comentarios">' + (reserva.comentarios || '—') + '</td>' +
         '<td>' + accion + '</td>' +
       '</tr>'
     );
@@ -333,106 +497,21 @@ function renderMisReservas() {
 
     return (
       '<tr>' +
-        '<td>' + reserva.codigo + '</td>' +
-        '<td>' + reserva.habitacionNombre + '</td>' +
-        '<td>' + reserva.fechaIngreso + '</td>' +
-        '<td>' + reserva.fechaSalida + '</td>' +
-        '<td>USD ' + reserva.total + '</td>' +
-        '<td><span class="estado-badge ' + estadoClase + '">' + reserva.estado + '</span></td>' +
+        '<td data-label="Código">' + reserva.codigo + '</td>' +
+        '<td data-label="Habitación">' + reserva.habitacionNombre + '</td>' +
+        '<td data-label="Ingreso">' + reserva.fechaIngreso + '</td>' +
+        '<td data-label="Salida">' + reserva.fechaSalida + '</td>' +
+        '<td data-label="Total">USD ' + reserva.total + '</td>' +
+        '<td data-label="Estado"><span class="estado-badge ' + estadoClase + '">' + reserva.estado + '</span></td>' +
         '<td>' + accion + '</td>' +
       '</tr>'
     );
   }).join('');
 }
 
-function renderHabitaciones() {
-  const contenedor = document.getElementById('rooms-container');
-  if (!contenedor) return;
-
-  contenedor.innerHTML = HABITACIONES.map(function (habitacion) {
-    const features = habitacion.caracteristicas.map(function (f) {
-      return '<span class="room-feat"><i class="fa-solid ' + f.icon + '"></i> ' + f.label + '</span>';
-    }).join('');
-
-    return (
-      '<div class="room-slide">' +
-        '<div class="room-card">' +
-          '<img src="' + habitacion.imagen + '" alt="' + habitacion.nombre + '">' +
-          '<div class="room-content">' +
-            '<h3>' + habitacion.nombre + '</h3>' +
-            '<p>' + habitacion.descripcion + '</p>' +
-            '<div class="price">USD ' + habitacion.precio + ' / noche</div>' +
-            '<div class="room-features">' + features + '</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>'
-    );
-  }).join('');
-}
-
-function renderServicios() {
-  const contenedor = document.getElementById('services-container');
-  if (!contenedor) return;
-
-  contenedor.innerHTML = SERVICIOS.map(function (servicio) {
-    const badge = servicio.costo === 0
-      ? '<span class="service-badge included">Incluido</span>'
-      : '<span class="service-badge paid">+USD ' + servicio.costo + '</span>';
-
-    return (
-      '<div class="service-item">' +
-        badge +
-        '<div class="service-icon"><i class="fa-solid ' + servicio.icon + '"></i></div>' +
-        '<div class="service-body">' +
-          '<h3>' + servicio.nombre + '</h3>' +
-          '<p>' + servicio.descripcion + '</p>' +
-        '</div>' +
-      '</div>'
-    );
-  }).join('');
-}
-
-function renderOpiniones() {
-  const contenedor = document.getElementById('reviews-container');
-  if (!contenedor) return;
-
-  const opiniones = obtenerOpiniones();
-
-  contenedor.innerHTML = opiniones.map(function (op) {
-    const estrellas = '★'.repeat(op.estrellas) + '☆'.repeat(5 - op.estrellas);
-    return (
-      '<div class="review-card">' +
-        '<div class="stars">' + estrellas + '</div>' +
-        '<h4>' + op.nombre + '</h4>' +
-        '<p>' + op.comentario + '</p>' +
-        '<div class="reviewer-role"><i class="fa-solid fa-circle-check"></i> Huésped verificado</div>' +
-      '</div>'
-    );
-  }).join('');
-
-  actualizarLimitesCarrusel();
-}
-
-function desplazarOpiniones(direccion) {
-  const contenedor = document.getElementById('reviews-container');
-  const tarjeta = contenedor.querySelector('.review-card');
-  if (!tarjeta) return;
-
-  const ancho = tarjeta.getBoundingClientRect().width + 24;
-  contenedor.scrollBy({ left: direccion * ancho, behavior: 'smooth' });
-}
-
-function actualizarLimitesCarrusel() {
-  const carrusel = document.querySelector('.reviews-carousel');
-  const contenedor = document.getElementById('reviews-container');
-  if (!carrusel || !contenedor) return;
-
-  const alInicio = contenedor.scrollLeft <= 4;
-  const alFinal = contenedor.scrollLeft + contenedor.clientWidth >= contenedor.scrollWidth - 4;
-
-  carrusel.classList.toggle('at-start', alInicio);
-  carrusel.classList.toggle('at-end', alFinal);
-}
+// ===========================
+// OPINIONES (FORMULARIO)
+// ===========================
 
 function actualizarBotonOpinion() {
   const boton = document.getElementById('reviews-cta');
@@ -485,6 +564,10 @@ function manejarOpinion(evento) {
   mostrarTarjetaMensaje('¡Gracias!', 'Tu opinión fue publicada con éxito.', 'success');
 }
 
+// ===========================
+// USUARIOS Y SESIÓN
+// ===========================
+
 function obtenerUsuarios() {
   const datos = localStorage.getItem('usuarios');
   return datos ? JSON.parse(datos) : [];
@@ -492,26 +575,6 @@ function obtenerUsuarios() {
 
 function guardarUsuarios(usuarios) {
   localStorage.setItem('usuarios', JSON.stringify(usuarios));
-}
-
-function mostrarMensaje(idMensaje, texto, tipo) {
-  const el = document.getElementById(idMensaje);
-  if (!el) return;
-  el.textContent = texto;
-  el.className = 'form-message' + (tipo ? ' ' + tipo : '');
-}
-
-function limpiarMensajes() {
-  const login = document.getElementById('login-message');
-  const register = document.getElementById('register-message');
-  if (login) {
-    login.textContent = '';
-    login.className = 'form-message';
-  }
-  if (register) {
-    register.textContent = '';
-    register.className = 'form-message';
-  }
 }
 
 function manejarRegistro(evento) {
@@ -577,6 +640,33 @@ function manejarLogin(evento) {
   localStorage.setItem('usuarioActual', JSON.stringify(resultado.cliente));
   cerrarModalLogin();
 
+  // Si había una reserva pendiente de antes de loguearse, se confirma acá.
+  const datosPendientes = obtenerReservaPendiente();
+  if (datosPendientes) {
+    limpiarReservaPendiente();
+    const validacion = validarDatosReserva(datosPendientes, obtenerReservas());
+
+    if (validacion.valido) {
+      const resultadoReserva = crearReserva(datosPendientes, resultado.cliente);
+      if (resultadoReserva.ok) {
+        actualizarNavSegunSesion(resultado.cliente);
+        mostrarResumenReserva(resultadoReserva.reserva);
+        precargarDatosReserva(resultado.cliente);
+        actualizarBotonOpinion();
+        return;
+      }
+      mostrarTarjetaMensaje('No se pudo confirmar la reserva', resultadoReserva.mensaje, 'error');
+      actualizarBotonOpinion();
+      precargarDatosReserva(resultado.cliente);
+      return;
+    }
+
+    mostrarTarjetaMensaje('No se pudo confirmar la reserva', validacion.mensaje, 'error');
+    actualizarBotonOpinion();
+    precargarDatosReserva(resultado.cliente);
+    return;
+  }
+
   mostrarTarjetaMensaje('Bienvenido', 'Hola ' + resultado.cliente.nombre + '.', 'success');
   actualizarBotonOpinion();
   precargarDatosReserva(resultado.cliente);
@@ -586,23 +676,6 @@ function cerrarModalLogin() {
   document.getElementById('modal-toggle').checked = false;
   document.getElementById('form-login').reset();
   limpiarMensajes();
-}
-
-function mostrarTarjetaMensaje(titulo, texto, tipo) {
-  tipo = tipo || 'success';
-
-  document.getElementById('welcome-title').textContent = titulo;
-  document.getElementById('welcome-text').textContent = texto;
-
-  const icono = document.getElementById('welcome-icon');
-  if (icono) {
-    icono.className = 'welcome-icon ' + tipo;
-    icono.innerHTML = tipo === 'error'
-      ? '<i class="fa-solid fa-triangle-exclamation"></i>'
-      : '<i class="fa-solid fa-check"></i>';
-  }
-
-  document.getElementById('welcome-overlay').classList.remove('hidden');
 }
 
 function cerrarBienvenida() {
