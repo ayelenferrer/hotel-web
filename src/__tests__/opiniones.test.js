@@ -68,10 +68,17 @@ describe("clientePuedeOpinar", function () {
     expect(clientePuedeOpinar("nadie@gmail.com")).toBe(false);
   });
 
-  test("devuelve true si el cliente tiene al menos una reserva registrada", function () {
+  test("devuelve true si el cliente tiene al menos una reserva activa", function () {
     global.localStorage.setItem("reservas", JSON.stringify([
-      { clienteEmail: "juan@gmail.com", codigo: "RES-001" }
+      { clienteEmail: "juan@gmail.com", codigo: "RES-001", estado: "Activa" }
     ]));
     expect(clientePuedeOpinar("juan@gmail.com")).toBe(true);
+  });
+
+  test("devuelve false si el cliente solo tiene reservas canceladas", function () {
+    global.localStorage.setItem("reservas", JSON.stringify([
+      { clienteEmail: "juan@gmail.com", codigo: "RES-002", estado: "Cancelada" }
+    ]));
+    expect(clientePuedeOpinar("juan@gmail.com")).toBe(false);
   });
 });

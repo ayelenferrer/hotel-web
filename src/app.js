@@ -757,11 +757,12 @@ function manejarLogin(evento) {
       nombre: 'Administrador'
     };
     localStorage.setItem('usuarioActual', JSON.stringify(usuarioActual));
-
     cerrarModalLogin();
     actualizarBotonOpinion();
-    actualizarNavSegunSesion(usuarioActual);
-    return;
+    mostrarTarjetaMensaje(
+      'Panel de administración', 
+      'Bienvenido, Administrador.', 
+      'success');
   }
 
   const usuarios = obtenerUsuarios();
