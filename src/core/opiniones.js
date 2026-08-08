@@ -63,7 +63,16 @@ function agregarOpinion(opinion) {
 // ===========================
 
 function clientePuedeOpinar(email) {
-  return obtenerReservasDeCliente(email).length > 0;
+  if (!email) {
+    return false;
+  }
+
+  const reservasCliente =
+    obtenerReservasDeCliente(email);
+
+  return reservasCliente.some(function (reserva) {
+    return reserva.estado === 'Activa';
+  });
 }
 
 // ===========================
