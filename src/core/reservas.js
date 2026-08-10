@@ -7,8 +7,6 @@ if (typeof require !== 'undefined' && typeof HABITACIONES === 'undefined') {
 // ===========================
 // RESERVAS
 // ===========================
-// Usa el array HABITACIONES (catalogo.js) para no duplicar precios ni capacidad.
-
 const ESTADO_ACTIVA = 'Activa';
 const ESTADO_CANCELADA = 'Cancelada';
 
@@ -45,14 +43,9 @@ function validarCorreo(correo) {
 }
 
 function validarTelefonoUruguayo(telefono) {
-  // Acepta +598 9XXXXXXX, 598 9XXXXXXX o 09XXXXXXX (celular UY: prefijo 9)
   const limpio = telefono.replace(/[\s-]/g, '');
   return /^(\+?598)?0?9\d{7}$/.test(limpio);
 }
-
-// ===========================
-// PERSISTENCIA
-// ===========================
 
 function obtenerReservas() {
   const datos = localStorage.getItem('reservas');
@@ -62,10 +55,6 @@ function obtenerReservas() {
 function guardarReservas(reservas) {
   localStorage.setItem('reservas', JSON.stringify(reservas));
 }
-
-// ===========================
-// DISPONIBILIDAD (por unidad, no por tipo)
-// ===========================
 
 function contarUnidadesOcupadas(habitacionId, fechaIngreso, fechaSalida, reservas) {
   const inicioSolicitado = inicioDelDia(parsearFecha(fechaIngreso)).getTime();
@@ -86,10 +75,6 @@ function hayDisponibilidad(habitacion, fechaIngreso, fechaSalida, reservas) {
   const ocupadas = contarUnidadesOcupadas(habitacion.id, fechaIngreso, fechaSalida, reservas);
   return ocupadas < habitacion.cantidadDisponible;
 }
-
-// ===========================
-// VALIDACIÓN
-// ===========================
 
 function validarDatosReserva(datos, reservas) {
   const hoy = inicioDelDia(new Date());
@@ -114,6 +99,10 @@ function validarDatosReserva(datos, reservas) {
     return { valido: false, mensaje: 'Ingresá un teléfono uruguayo válido (ej: 099 123 456).' };
   }
 
+  if (datos.edad === '' || datos.edad === null || datos.edad === undefined) {
+    return { valido: false, mensaje: 'Ingresá una edad válida.' };
+  }
+
   if (!Number.isInteger(edad) || edad < 0) {
     return { valido: false, mensaje: 'Ingresá una edad válida.' };
   }
@@ -131,6 +120,10 @@ function validarDatosReserva(datos, reservas) {
       valido: false,
       mensaje: 'La habitación ' + habitacion.nombre + ' admite como máximo ' + habitacion.capacidadMax + ' huéspedes.'
     };
+  }
+
+  if (!normalizarTexto(datos.numeroTarjeta)) {
+    return { valido: false, mensaje: 'Ingresá el número de tarjeta.' };
   }
 
   if (!datos.fechaIngreso || !datos.fechaSalida) {
@@ -162,10 +155,6 @@ function validarDatosReserva(datos, reservas) {
     habitacion: habitacion
   };
 }
-
-// ===========================
-// CÁLCULO DE COSTO
-// ===========================
 
 function calcularServiciosSeleccionados(datos, huespedes, noches) {
   const servicios = [];
@@ -232,10 +221,6 @@ function generarCodigoReserva(reservasExistentes) {
   return codigo;
 }
 
-// ===========================
-// CREAR RESERVA
-// ===========================
-
 function crearReserva(datos, usuarioActual) {
   const reservas = obtenerReservas();
   const validacion = validarDatosReserva(datos, reservas);
@@ -275,20 +260,12 @@ function crearReserva(datos, usuarioActual) {
   return { ok: true, reserva: nuevaReserva };
 }
 
-// ===========================
-// CONSULTAS (usadas por T07 y T08)
-// ===========================
-
 function obtenerReservasDeCliente(email) {
   if (!email) return [];
   return obtenerReservas().filter(function (r) {
     return r.clienteEmail && r.clienteEmail.toLowerCase() === email.toLowerCase();
   });
 }
-
-// ===========================
-// CANCELACIÓN (lista para T06)
-// ===========================
 
 function calcularCargoCancelacion(reserva, hoy) {
   hoy = hoy || new Date();
@@ -321,10 +298,7 @@ function cancelarReserva(codigoReserva) {
   guardarReservas(reservas);
   return { ok: true, reserva: reserva, cargo: cargo };
 }
-/*
-  Este bloque SOLO se ejecuta en Jest (Node).
-  En el navegador se ignora.
-*/
+
 if (typeof module !== "undefined") {
   module.exports = {
     ESTADO_ACTIVA,
