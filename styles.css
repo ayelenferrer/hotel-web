@@ -374,7 +374,7 @@ header {
   display:flex;
   align-items:center;
   justify-content:center;
-  z-index:200;
+  z-index:300;
 }
 .welcome-overlay.hidden { display:none; }
 
@@ -1287,7 +1287,7 @@ footer {
 
 .panel-table th,
 .panel-table td {
-  padding: .7rem .8rem;
+  padding: .7rem .4rem;
   text-align: left;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
